@@ -434,7 +434,7 @@ if(SB){
     user=u;
     if(user){P_S='s/';P_C='cfg';db=mkdb(user.id);const c=ls.get('u.'+user.id,null);sessions=c&&c.sessions||{};cfg=norm(c&&c.cfg);day=TODAY;
       if(location.search.includes('code='))history.replaceState(null,'',location.pathname);
-      render();setTimeout(()=>loadRemote().catch(()=>toast('Could not load your data. Showing what\u2019s on this phone.')),0)}
+      render();setTimeout(()=>loadRemote().catch(e=>{console.error(e);toast('Could not load your data. Showing what\u2019s on this phone.'+(e&&e.message?' ('+e.message+')':''))}),0)}
     else{db=null;sessions={};cfg=clone(DEF);render()}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)loadRemote().catch(()=>{})});
 }
