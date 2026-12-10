@@ -20,7 +20,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 /* App shell: the page itself never scrolls (so iOS can't bounce the nav); only #scroll does. */
-html{height:100%;overflow:hidden}body{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);box-sizing:border-box}#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+html{height:100%;overflow:hidden}body{position:fixed;top:0;right:0;left:0;height:100vh;height:100lvh;height:var(--appH,100lvh);overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);box-sizing:border-box}#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
@@ -386,6 +386,10 @@ function renderStrip(dir){
   if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(const el of st.querySelectorAll('.day'))el.animate([{transform:'translateX('+(dir*24)+'px)',opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})}
 }
 /* URLs: / is today, /day/YYYY-MM-DD, /month/YYYY-MM, /workouts, /settings. Day scrubbing replaces the entry; switching views adds one. */
+/* iOS home-screen apps can report a viewport shorter than the screen (by the status bar), which left a gap under the nav. Size the shell to the real screen there. */
+function fitShell(){const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;const portrait=innerHeight>innerWidth;
+  const h=st&&portrait&&screen.height>innerHeight?screen.height:0;document.documentElement.style.setProperty('--appH',h?h+'px':'100lvh')}
+fitShell();addEventListener('resize',fitShell);addEventListener('orientationchange',()=>setTimeout(fitShell,300));
 function toTop(){const e=document.getElementById('scroll');if(e)e.scrollTop=0}
 const RX=/^\d{4}-\d{2}-\d{2}$/,MX=/^\d{4}-\d{2}$/;
 function readUrl(){const p=location.pathname.replace(/\/+$/,'').split('/').filter(Boolean);
