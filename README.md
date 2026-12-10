@@ -29,6 +29,6 @@ Open the site in Safari, tap Share, then Add to Home Screen.
 2. In Google Cloud Console, create an OAuth client ID (Web application). Add `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as an authorized redirect URI.
 3. In Supabase, go to Authentication, Providers, Google: turn it on and paste the Google client ID and secret.
 4. In Supabase, Authentication, URL Configuration: set Site URL to the deployed URL and add it to Redirect URLs.
-5. Put the project URL and publishable (anon) key in `config.js`. Both are public; row-level security keeps each person's rows private.
+5. Put the project URL, publishable (anon) key and Google OAuth Client ID in `config.js`. All three are public; row-level security keeps each person's rows private. With a Client ID set, the app shows Google's own button (Google displays this site's address, not the Supabase one) and signs in with an id token; "Trouble signing in?" falls back to the redirect flow.
 
 `vendor/supabase-2.119.2.js` is the UMD build of `@supabase/supabase-js` 2.119.2 (MIT, see `vendor/supabase-LICENSE`).
