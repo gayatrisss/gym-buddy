@@ -500,7 +500,7 @@ async function loadRemote2(){
   sessions=n;cfg=norm(b.data&&b.data.cfg);saveLocal();render();
 }
 /* Sign-in only runs on the live address; previews and local copies run in phone-only mode. */
-const GC=window.GB_CONFIG||{},LIVE=!GC.host||location.hostname===GC.host,SB=LIVE&&GC.url&&GC.key&&window.supabase?window.supabase.createClient(GC.url,GC.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const GC=window.GB_CONFIG||{},LIVE=!GC.host||[].concat(GC.host).includes(location.hostname),SB=LIVE&&GC.url&&GC.key&&window.supabase?window.supabase.createClient(GC.url,GC.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 readUrl();
 let authReady=!SB;
 if(SB){
