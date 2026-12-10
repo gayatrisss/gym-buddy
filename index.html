@@ -256,7 +256,7 @@ function tile(w,d,status){
 /* ---------- views ---------- */
 const wtog=(attr,extra,sel)=>'<div class="tog w">'+[1,2,3,4,5].map(w=>'<button class="'+WC(w).trim()+'" '+attr+'="'+w+'"'+extra+' aria-pressed="'+(sel===w)+'" aria-label="'+esc(W(w))+'">'+w+'</button>').join('')+'</div>';
 /* Onboarding, shown full screen after sign-in until a Friday rotation exists. */
-let onb=null;
+let onb=null,remoteDone=false;
 const onbOn=()=>onb!==null||needSetup();
 function vOnb(){
   const logo='<div class="logo" aria-hidden="true">'+[1,2,3,4,5].map(w=>'<i class="'+WC(w).trim()+'"></i>').join('')+'</div>';
@@ -394,6 +394,7 @@ window.addEventListener('popstate',()=>{readUrl();lastView=view;render();window.
 function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
+  if(onbOn()&&SB&&user&&!remoteDone){$('header').hidden=true;$('.dock').hidden=true;$('#main').innerHTML='<section class="signin"><p class="mut">Loading\u2026</p></section>';return}
   if(onbOn()){$('header').hidden=true;$('.dock').hidden=true;$('#main').innerHTML=vOnb();return}
   $('header').hidden=false;$('.dock').hidden=false;
   renderStrip();const st=$('#strip');$('.tbtn').hidden=!(view==='today'||view==='cal');syncUrl();
@@ -486,7 +487,8 @@ async function mountGsi(){
 function mkdb(uid){return{doc:p=>({
   set:async v=>{const r=p===P_C?await SB.from('settings').upsert({user_id:uid,cfg:v,updated_at:new Date().toISOString()}):await SB.from('sessions').upsert({user_id:uid,id:v.id,d:v.d,w:v.w,k:v.k,s:v.s,t:v.t});if(r.error)throw r.error},
   delete:async()=>{const r=p===P_C?await SB.from('settings').delete().eq('user_id',uid):await SB.from('sessions').delete().eq('user_id',uid).eq('id',p.slice(P_S.length));if(r.error)throw r.error}})}}
-async function loadRemote(){
+async function loadRemote(){try{await loadRemote2()}finally{remoteDone=true;render()}}
+async function loadRemote2(){
   const uid=user.id,[a,b]=await Promise.all([SB.from('sessions').select('id,d,w,k,s,t'),SB.from('settings').select('cfg').maybeSingle()]);
   if(a.error||b.error)throw a.error||b.error;if(!user||user.id!==uid)return;
   const dev=ls.get('local2',null);
@@ -505,7 +507,7 @@ if(SB){
   sessions={};cfg=clone(DEF);
   SB.auth.onAuthStateChange((ev,sess)=>{const u=sess&&sess.user||null;authReady=true;
     if((u&&u.id)===(user&&user.id)){render();return}
-    user=u;
+    user=u;remoteDone=false;
     if(user){P_S='s/';P_C='cfg';db=mkdb(user.id);const c=ls.get('u.'+user.id,null);sessions=c&&c.sessions||{};cfg=norm(c&&c.cfg);readUrl();
       if(location.search.includes('code='))history.replaceState(null,'',location.pathname);
       render();setTimeout(()=>loadRemote().catch(e=>{console.error(e);toast('Could not load your data. Showing what\u2019s on this phone.'+(e&&e.message?' ('+e.message+')':''))}),0)}
