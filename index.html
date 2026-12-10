@@ -260,9 +260,11 @@ let onb=null;
 const onbOn=()=>onb!==null||needSetup();
 function vOnb(){
   const logo='<div class="logo" aria-hidden="true">'+[1,2,3,4,5].map(w=>'<i class="'+WC(w).trim()+'"></i>').join('')+'</div>';
+  const daysQ=(c)=>'<h2 class="'+c+'">Which days do you usually go on your own?</h2><p class="mut">Gym Buddy suggests a workout for up to two of these a week.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>';
+  if(onb==='days')return '<section class="onb">'+logo+daysQ('')+'<div class="btns"><button class="b p" data-onbdone="1">Start planning</button></div></section>';
   if(onb==='fresh'){const f=dow(TODAY)===5?TODAY:nextFri(TODAY);
     return '<section class="onb"><button class="lnk back" data-onb="start">Back</button><h2>Which workout is '+esc(fmt(f))+' with '+esc(T())+'?</h2><p class="mut">'+esc(T())+' goes through Workouts 1 to 5 in order, one each Friday. Pick the one you\u2019re on and the rest follows.</p>'+wtog('data-anchor',' data-ad="'+f+'"',cfg.anchor&&cfg.anchor.w)+
-    '<h2 class="q2">Which days do you usually go on your own?</h2><p class="mut">Gym Buddy suggests a workout for up to two of these a week.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>'+
+    daysQ('q2')+
     '<div class="btns"><button class="b p" data-onbdone="1"'+(cfg.anchor?'':' disabled')+'>Start planning</button></div></section>'}
   const n=seed&&seed.sessions?seed.sessions.length:0;
   return '<section class="onb">'+logo+'<h2 class="big">Welcome to Gym Buddy</h2><p class="mut">It plans which of your five workouts to do on each gym day, around your Fridays with '+esc(T())+', and keeps track of what you\u2019ve done.</p><div class="opts">'+
@@ -425,7 +427,7 @@ document.addEventListener('click',e=>{
   else if(D.v){view=D.v;ls.set('view2',view);render();scrollToDay();window.scrollTo(0,0)}
   else if(D.onb){onb=D.onb==='start'?null:D.onb;if(onb==='fresh'&&cfg.anchor==null){cfg.days=[];putCfg()}else render();window.scrollTo(0,0)}
   else if(D.onbdone){onb=null;view='today';day=TODAY;render();window.scrollTo(0,0)}
-  else if(D.seed){if(!seed)return;onb=null;view='today';day=TODAY;cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
+  else if(D.seed){if(!seed)return;onb='days';view='today';day=TODAY;cfg.days=[];cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
   else if(D.anchor){cfg.anchor={d:D.ad,w:+D.anchor};putCfg()}
   else if(D.pickopen){pickFor=day;render();requestAnimationFrame(()=>{const x=document.querySelector('.opts');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})})}
   else if(D.log){pickFor=null;log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
