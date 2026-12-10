@@ -104,7 +104,9 @@ nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg
 nav button{flex:1;max-width:170px;min-height:50px;font-weight:700;color:var(--mut);font-size:15px;border-radius:12px}
 nav button[aria-current=page]{color:var(--ink);background:var(--sub)}
 .note{font-size:14px;color:var(--mut);margin-top:12px}
-.toast[hidden],.fab[hidden]{display:none}
+.toast[hidden],.fab[hidden],nav[hidden],header[hidden]{display:none}
+.signin{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:6px;max-width:380px;margin:0 auto;text-align:left}.signin h2{font-size:40px;letter-spacing:-.04em;margin:18px 0 6px}.signin .gbtn{flex:none;width:100%;margin-top:18px}
+.logo{display:flex;align-items:flex-end;gap:6px;height:56px}.logo i{width:14px;border-radius:5px;background:var(--c)}.logo i:nth-child(1){height:42%}.logo i:nth-child(2){height:62%}.logo i:nth-child(3){height:30%}.logo i:nth-child(4){height:78%}.logo i:nth-child(5){height:52%}
 .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;display:flex;gap:14px;align-items:center;z-index:9;white-space:nowrap}
 .toast button{font-weight:800;text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){.tile{animation:rise .35s cubic-bezier(.2,.9,.3,1)}@keyframes rise{from{transform:translateY(8px);opacity:0}}}
@@ -119,6 +121,8 @@ nav button[aria-current=page]{color:var(--ink);background:var(--sub)}
 <div id="fab" class="fab" hidden></div>
 <nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="settings">Settings</button></nav>
 <div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="vendor/supabase-2.119.2.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -140,7 +144,7 @@ const WEEKS=4;
 const DEF={days:[2,4],workouts:['Squat strength','Hinge strength','Vertical press','Single leg strength','Pull strength'],trainer:'Kaci',anchor:null};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const norm=c=>{const o=Object.assign(clone(DEF),c||{});o.workouts=o.workouts.map((w,i)=>!w||/^Workout \d$/.test(w)?DEF.workouts[i]:w);if(o.trainer==='Casey')o.trainer='Kaci';return o};
-let wsel=null,cfg=clone(DEF),sessions={},db=null,UID=null,seed={"label":"Sessions with Kaci and solo sessions from Oct 30 to Dec 9.","anchor":{"d":"2026-12-11","w":2},"sessions":[{"d":"2026-10-30","w":1,"k":"casey"},{"d":"2026-11-06","w":2,"k":"casey"},{"d":"2026-11-10","w":2,"k":"solo"},{"d":"2026-11-12","w":1,"k":"solo"},{"d":"2026-11-13","w":3,"k":"casey"},{"d":"2026-11-16","w":2,"k":"solo"},{"d":"2026-11-19","w":3,"k":"solo"},{"d":"2026-11-20","w":4,"k":"casey"},{"d":"2026-11-22","w":1,"k":"solo"},{"d":"2026-11-25","w":5,"k":"casey"},{"d":"2026-11-28","w":2,"k":"solo"},{"d":"2026-12-01","w":4,"k":"solo"},{"d":"2026-12-03","w":5,"k":"solo"},{"d":"2026-12-04","w":1,"k":"casey"},{"d":"2026-12-06","w":3,"k":"solo"},{"d":"2026-12-09","w":4,"k":"solo"}]},resetAsk=false,restoreOpen=false;
+let user=null,wsel=null,cfg=clone(DEF),sessions={},db=null,UID=null,seed={"label":"Sessions with Kaci and solo sessions from Oct 30 to Dec 9.","anchor":{"d":"2026-12-11","w":2},"sessions":[{"d":"2026-10-30","w":1,"k":"casey"},{"d":"2026-11-06","w":2,"k":"casey"},{"d":"2026-11-10","w":2,"k":"solo"},{"d":"2026-11-12","w":1,"k":"solo"},{"d":"2026-11-13","w":3,"k":"casey"},{"d":"2026-11-16","w":2,"k":"solo"},{"d":"2026-11-19","w":3,"k":"solo"},{"d":"2026-11-20","w":4,"k":"casey"},{"d":"2026-11-22","w":1,"k":"solo"},{"d":"2026-11-25","w":5,"k":"casey"},{"d":"2026-11-28","w":2,"k":"solo"},{"d":"2026-12-01","w":4,"k":"solo"},{"d":"2026-12-03","w":5,"k":"solo"},{"d":"2026-12-04","w":1,"k":"casey"},{"d":"2026-12-06","w":3,"k":"solo"},{"d":"2026-12-09","w":4,"k":"solo"}]},resetAsk=false,restoreOpen=false;
 const ls={get(k,d){try{const v=localStorage.getItem('rot.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rot.'+k,JSON.stringify(v))}catch(e){}}};
 const me='me';let day=TODAY,view=ls.get('view2','today'),month=TODAY.slice(0,7),horizon=add(TODAY,35);
 if(!['today','cal','settings'].includes(view))view='cal';
@@ -206,7 +210,7 @@ const occFor=(p,d)=>plan(p)._occ.filter(o=>o.d!==d);
 const soloCount=(p,d)=>{const s=add(prevFri(d),1),e=add(nextFri(d),-1);return mine(p).filter(x=>x.k==='solo'&&x.s==='done'&&x.d>=s&&x.d<=e).length};
 
 /* ---------- storage ---------- */
-function saveLocal(){cache=null;ls.set('local2',{cfg,sessions})}
+function saveLocal(){cache=null;ls.set(user?'u.'+user.id:'local2',{cfg,sessions})}
 async function putSession(s){sessions[s.id]=s;saveLocal();render();if(db)try{await db.doc(P_S+s.id).set(s)}catch(e){toast('Could not sync, saved here')}}
 async function putMany(list){for(const s of list)sessions[s.id]=s;saveLocal();render();if(db)for(const s of list)try{await db.doc(P_S+s.id).set(s)}catch(e){toast('Could not sync');break}}
 async function delSession(id,quiet){const old=sessions[id];if(!old)return;delete sessions[id];saveLocal();render();if(db)try{await db.doc(P_S+id).delete()}catch(e){toast('Could not sync')}
@@ -310,7 +314,8 @@ function vSettings(){
   return '<section><h2>Trainer</h2><label class="field"><span>Name</span><input type="text" data-tr value="'+esc(cfg.trainer)+'"></label></section>'+
   '<section><h2>Workout names</h2>'+cfg.workouts.map((w,i)=>'<label class="field"><span>Workout '+(i+1)+'</span><input type="text" data-wn="'+i+'" value="'+esc(w)+'"></label>').join('')+'</section>'+
   '<section><h2>Friday rotation</h2><p class="mut">'+esc(fmt(f))+' with '+esc(T())+' is</p>'+wtog('data-anchor',' data-ad="'+f+'"',fw&&fw.w)+'<p class="note">Logged sessions always win over this. Each week moves one step, and 5 wraps back to 1.</p></section>'+
-  '<section><h2>Your data</h2><p class="mut">Everything is saved on this phone, in this app. Nobody else sees it. Copy a backup now and then, and paste it here to restore it on a new phone.</p><div class="btns"><button class="b" data-backup="1">Copy backup</button><button class="b" data-restore="open">Restore</button></div>'+(restoreOpen?'<label class="field" style="margin-top:14px"><span>Paste a backup</span><textarea id="rtxt" rows="4"></textarea></label><div class="btns"><button class="b p" data-restore="go">Restore this backup</button><button class="b t" data-restore="close">Cancel</button></div>':'')+'</section>';
+  (user?'<section><h2>Account</h2><p class="mut">Signed in as '+esc(user.email||'you')+'. Your plan and history sync to any phone where you sign in.</p><div class="btns"><button class="b" data-signout="1">Sign out</button></div></section>':'')+
+  '<section><h2>Backup</h2><p class="mut">'+(user?'Your data is saved to your account. You can also copy a backup to keep somewhere else.':'Everything is saved on this phone, in this app. Copy a backup now and then, and paste it here to restore it on a new phone.')+'</p><div class="btns"><button class="b" data-backup="1">Copy backup</button><button class="b" data-restore="open">Restore</button></div>'+(restoreOpen?'<label class="field" style="margin-top:14px"><span>Paste a backup</span><textarea id="rtxt" rows="4"></textarea></label><div class="btns"><button class="b p" data-restore="go">Restore this backup</button><button class="b t" data-restore="close">Cancel</button></div>':'')+'</section>';
 }
 function renderStrip(dir){
   const P=needSetup()?{}:plan(me),ws=wsel||add(day,-dow(day)),st=$('#strip');
@@ -321,6 +326,8 @@ function renderStrip(dir){
   if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(const el of st.querySelectorAll('.day'))el.animate([{transform:'translateX('+(dir*24)+'px)',opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})}
 }
 function render(){
+  const gate=SB&&!user;$('header').hidden=gate;$('#nav').hidden=gate;
+  if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();return}
   renderStrip();const st=$('#strip');
   const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':'Gym Buddy';
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===view?'page':'false');
@@ -342,7 +349,9 @@ document.addEventListener('click',e=>{
   else if(D.restore){const m=D.restore;if(m!=='go'){restoreOpen=m==='open';render();return}
     try{const o=JSON.parse($('#rtxt').value);if(o.app!=='gym-buddy'||!Array.isArray(o.sessions))throw 0;
       const n={};for(const x of o.sessions)if(x&&typeof x.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.w>=0&&x.w<=5)n[x.id]={id:x.id,p:'me',d:x.d,w:+x.w,k:['casey','solo','skip'].includes(x.k)?x.k:'solo',s:x.s==='plan'?'plan':'done',t:+x.t||Date.now()};
-      sessions=n;cfg=norm(o.cfg);restoreOpen=false;saveLocal();render();toast('Backup restored')}catch(e){toast('That doesn\u2019t look like a Gym Buddy backup')}}
+      const gone=Object.keys(sessions).filter(id=>!n[id]);sessions={};cfg=norm(o.cfg);restoreOpen=false;putCfg();putMany(Object.values(n));if(db)for(const id of gone)db.doc(P_S+id).delete().catch(()=>{});toast('Backup restored')}catch(e){toast('That doesn\u2019t look like a Gym Buddy backup')}}
+  else if(D.google){if(!SB)return;t.disabled=true;SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(r=>{if(r.error){t.disabled=false;toast('Could not start Google sign-in')}})}
+  else if(D.signout){if(SB)SB.auth.signOut()}
   else if(D.wk){wsel=add(wsel||add(day,-dow(day)),7*(+D.wk));renderStrip(+D.wk)}
   else if(D.mon){const[y,m]=month.split('-').map(Number),n=new Date(y,m-1+(+D.mon),1);month=n.getFullYear()+'-'+pad(n.getMonth()+1);render()}
   else if(D.today!=null){day=TODAY;wsel=null;month=TODAY.slice(0,7);render();scrollToDay();window.scrollTo(0,0)}
@@ -365,7 +374,6 @@ document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
   putCfg()});
 document.addEventListener('focusout',e=>{if(e.target.matches('input[type=text]'))setTimeout(render,0)});
 
-render();
 /* Swipe or drag the day content sideways to change day; trackpads work with a two-finger swipe. */
 const M=$('#main');let sw=null,noClick=false,busy=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -383,6 +391,38 @@ function endSw(e){if(!sw||e.pointerId!==sw.id)return;const s0=sw;sw=null;if(!s0.
 M.addEventListener('pointerup',endSw);M.addEventListener('pointercancel',endSw);
 M.addEventListener('click',e=>{if(noClick){e.stopPropagation();e.preventDefault()}},true);
 let wx=0,wt=0,wl=0;M.addEventListener('wheel',e=>{if(view!=='today'||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();const now=Date.now();if(now-wl>300)wx=0;wl=now;if(now-wt<600){return}wx+=e.deltaX;if(Math.abs(wx)>70){wt=now;go(wx>0?1:-1);wx=0}},{passive:false});
+
+/* ---------- accounts: Google sign-in through Supabase, one row per session, private to each user ---------- */
+function vSignin(){
+  if(!authReady)return '<section class="signin"><p class="mut">Loading…</p></section>';
+  return '<section class="signin"><div class="logo" aria-hidden="true">'+[1,2,3,4,5].map(w=>'<i class="'+WC(w).trim()+'"></i>').join('')+'</div><h2>Gym Buddy</h2><p class="mut">Plans which of your five workouts to do on each gym day, and keeps track of what you\'ve done.</p><button class="b p gbtn" data-google="1">Continue with Google</button><p class="note">Your plan and history are private to your account.</p></section>';
+}
+function mkdb(uid){return{doc:p=>({
+  set:async v=>{const r=p===P_C?await SB.from('settings').upsert({user_id:uid,cfg:v,updated_at:new Date().toISOString()}):await SB.from('sessions').upsert({user_id:uid,id:v.id,d:v.d,w:v.w,k:v.k,s:v.s,t:v.t});if(r.error)throw r.error},
+  delete:async()=>{const r=p===P_C?await SB.from('settings').delete().eq('user_id',uid):await SB.from('sessions').delete().eq('user_id',uid).eq('id',p.slice(P_S.length));if(r.error)throw r.error}})}}
+async function loadRemote(){
+  const uid=user.id,[a,b]=await Promise.all([SB.from('sessions').select('id,d,w,k,s,t'),SB.from('settings').select('cfg').maybeSingle()]);
+  if(a.error||b.error)throw a.error||b.error;if(!user||user.id!==uid)return;
+  const dev=ls.get('local2',null);
+  if(!a.data.length&&!b.data&&dev&&dev.sessions&&Object.keys(dev.sessions).length&&!ls.get('moved.'+uid,false)){
+    ls.set('moved.'+uid,true);cfg=norm(dev.cfg);putCfg();putMany(Object.values(dev.sessions));toast('Moved this phone\u2019s history to your account');return}
+  const n={};for(const x of a.data)n[x.id]={id:x.id,p:'me',d:String(x.d).slice(0,10),w:+x.w,k:x.k,s:x.s,t:+x.t||0};
+  sessions=n;cfg=norm(b.data&&b.data.cfg);saveLocal();render();
+}
+const GC=window.GB_CONFIG||{},SB=GC.url&&GC.key&&window.supabase?window.supabase.createClient(GC.url,GC.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let authReady=!SB;
+if(SB){
+  sessions={};cfg=clone(DEF);
+  SB.auth.onAuthStateChange((ev,sess)=>{const u=sess&&sess.user||null;authReady=true;
+    if((u&&u.id)===(user&&user.id)){render();return}
+    user=u;
+    if(user){P_S='s/';P_C='cfg';db=mkdb(user.id);const c=ls.get('u.'+user.id,null);sessions=c&&c.sessions||{};cfg=norm(c&&c.cfg);day=TODAY;
+      if(location.search.includes('code='))history.replaceState(null,'',location.pathname);
+      render();setTimeout(()=>loadRemote().catch(()=>toast('Could not load your data. Showing what\u2019s on this phone.')),0)}
+    else{db=null;sessions={};cfg=clone(DEF);render()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)loadRemote().catch(()=>{})});
+}
+render();
 
 /* Keep data on this phone, and pick up a new day if the app stays open overnight. */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}

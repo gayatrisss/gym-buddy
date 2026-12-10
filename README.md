@@ -4,7 +4,8 @@ A small web app that plans which of five trainer workouts to do on each gym day,
 
 - Friday sessions with the trainer rotate 1 to 5, one step per week.
 - On your own gym days (up to two a week) it suggests the workout that sits furthest from its nearest repeat, before or after, counting trainer sessions.
-- Everything is stored on the device (localStorage). Settings has Copy backup and Restore.
+- Sign in with Google (through Supabase) to keep your plan and history in your account and sync between phones. Without a Supabase project configured, it runs with data on the device only.
+- Settings has Copy backup and Restore.
 
 ## Run it
 
@@ -21,3 +22,13 @@ Import the repo in Vercel as a static project (Framework preset: Other, no build
 ## Add to an iPhone
 
 Open the site in Safari, tap Share, then Add to Home Screen.
+
+## Google sign-in setup
+
+1. Create a free project at supabase.com. In SQL Editor, run `supabase/schema.sql`.
+2. In Google Cloud Console, create an OAuth client ID (Web application). Add `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as an authorized redirect URI.
+3. In Supabase, go to Authentication, Providers, Google: turn it on and paste the Google client ID and secret.
+4. In Supabase, Authentication, URL Configuration: set Site URL to the deployed URL and add it to Redirect URLs.
+5. Put the project URL and publishable (anon) key in `config.js`. Both are public; row-level security keeps each person's rows private.
+
+`vendor/supabase-2.119.2.js` is the UMD build of `@supabase/supabase-js` 2.119.2 (MIT, see `vendor/supabase-LICENSE`).
