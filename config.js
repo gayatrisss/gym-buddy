@@ -4,7 +4,7 @@
 // with data stored on the device only.
 // host: sign-in only runs on these addresses. Vercel previews and local copies run in phone-only mode.
 window.GB_CONFIG = {
-  host: ['gym-buddy-liard.vercel.app'],
+  host: ['gym-buddy.dev', 'www.gym-buddy.dev', 'gym-buddy-liard.vercel.app'],
   url: 'https://fnufhzkbripqahljfcwz.supabase.co',
   key: 'sb_publishable_GY3sWv-P8wYEZrH5Yt_FiA__Vgs-Vrz',
   googleClientId: '571786808988-jkcvsiv8smj1jc33neu7b1vt6j1saja6.apps.googleusercontent.com'
