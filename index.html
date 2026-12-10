@@ -35,7 +35,7 @@ h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}.mbtn{fo
 main{max-width:560px;margin:0 auto;padding:12px 20px calc(180px + env(safe-area-inset-bottom))}
 /* One bottom dock: the day's actions sit right above quiet text tabs, on a single surface. */.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}.fab{display:flex;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 2px}.fab .b{flex:1 1 0;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}.fab .b.p{flex:2 1 0}
 .gap{text-align:right;flex:none;font-size:13px;color:var(--mut);line-height:1.1}.gap b{display:block;font-size:22px;color:var(--ink);font-weight:800;letter-spacing:-.02em}
-main{touch-action:pan-y;will-change:transform}
+main{touch-action:pan-y}
 section{margin:0 0 40px}
 h2{font-size:22px;margin:0 0 14px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .mut{color:var(--mut)}.small{font-size:14px}
@@ -46,20 +46,23 @@ p{margin:0 0 10px}
 .mhead span{color:var(--mut);font-weight:600;flex:1}
 .arw{width:44px;height:44px;border-radius:12px;font-size:22px;font-weight:700;display:grid;place-items:center}
 .arw:active{background:var(--sub)}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .wd{text-align:center;font-size:13px;color:var(--mut);font-weight:600;padding-bottom:4px;line-height:1.2}.wd small{display:block;font-size:13px;color:var(--ink);font-weight:700}
-.cd{min-height:66px;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:6px 3px 4px;background:light-dark(#ededea,#17171a);text-align:left}
+.cd{min-height:62px;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:5px 2px 3px;background:light-dark(#ededea,#17171a);text-align:left}
 .cd .dn{font-size:13px;font-weight:600;color:var(--mut);line-height:1;padding-left:3px}
 .cd.out{background:none}.cd.out .dn{opacity:.35}
 .cd.now .dn{color:var(--ink);font-weight:800}
 .cd.now{box-shadow:inset 0 0 0 2px var(--mut)}
 .cd.sel{box-shadow:inset 0 0 0 2px var(--ink)}
-.chip{display:block;border-radius:6px;background:var(--c);color:var(--i);font-size:13px;font-weight:700;letter-spacing:-.02em;text-align:center;padding:3px 0 4px;white-space:nowrap;overflow:hidden;line-height:1.15}.chip{display:flex;flex-wrap:wrap;justify-content:center;column-gap:4px;padding:5px 2px;white-space:normal}.chip b{font-weight:800}
+.chip{display:block;border-radius:6px;background:var(--c);color:var(--i);font-size:13px;font-weight:700;letter-spacing:-.02em;text-align:center;padding:3px 0 4px;white-space:nowrap;overflow:hidden;line-height:1.15}.chip{display:flex;flex-wrap:wrap;justify-content:center;column-gap:4px;padding:5px 2px;white-space:normal}.chip b{font-weight:800}.cd .chip{flex-direction:column;align-items:center;padding:3px 1px 4px;line-height:1.1}.cd .chip b{font-size:14px}.cd .chip .t{font-size:11px;font-weight:650;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.pl{background:color-mix(in srgb,var(--c) 16%,transparent);color:light-dark(var(--i),var(--c))}.chip.pl>*{opacity:.72}
 .chip.k{outline:2px solid var(--ink);outline-offset:1px}
 .chip.x{opacity:.4;text-decoration:line-through}
 @media(max-width:340px){.chip .t{display:none}}
-.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;font-size:14px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;color:var(--mut)}.legend .sw{width:14px;height:14px;border-radius:4px;background:var(--c)}.legend .sw.pl{background:color-mix(in srgb,var(--c) 22%,transparent)}.legend .sw.k{outline:1.5px solid var(--ink);outline-offset:1px}
+#ttl:has(.mt){display:flex;align-items:center;gap:4px}.mt{flex:1;font-size:24px;letter-spacing:-.03em}.mt span{color:var(--mut);font-weight:600;font-size:17px;letter-spacing:0}.mnav{display:flex}.mnav .arw{width:40px;height:40px;color:var(--mut)}
+/* Calendar on phones: use the full width and keep each chip to two tight lines. */
+.calsec{margin-left:-8px;margin-right:-8px}.calsec .note{margin:10px 8px 0}.calsec .legend{margin-left:8px}
 .legend span{display:flex;align-items:center;gap:8px}.legend .chip{width:44px}
 /* tile */
 .dhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:22px 2px 16px}.dhead h2{margin:0;font-size:40px;letter-spacing:-.035em;line-height:1.05}.dhead h2 span{display:block;font-size:17px;letter-spacing:-.01em;color:var(--mut);font-weight:600;margin-top:4px}.dhead em{font-style:normal;font-weight:700;font-size:15px;color:var(--mut);padding-bottom:3px}
@@ -286,6 +289,7 @@ function vToday(){
     return '<button class="opt'+WC(x.w)+(x.gap<4&&x.w!==cur?' no':'')+'" data-swap="'+x.w+'" aria-label="Plan '+esc(W(x.w))+'"><span class="sq">'+x.w+'</span><div><strong>'+esc(W(x.w))+'</strong><small>'+esc(why(x))+'</small></div>'+tag+'</button>'}).join('')+'</div></section>';
   return h;
 }
+function calTitle(){const[y,m]=month.split('-').map(Number);return '<span class="mt">'+esc(new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long'}))+' <span>'+y+'</span></span><span class="mnav"><button class="arw" data-mon="-1" aria-label="Previous month">‹</button><button class="arw" data-mon="1" aria-label="Next month">›</button></span>'}
 function vCal(){
   if(needSetup())return setup();
   const[y,m]=month.split('-').map(Number),f=new Date(y,m-1,1),l=new Date(y,m,0);
@@ -299,9 +303,9 @@ function vCal(){
     if(done)e.t==='casey'?nk++:ns++;
     cells+='<button class="cd'+(inM?'':' out')+(d===TODAY?' now':'')+(d===day?' sel':'')+'" data-pick="'+d+'" aria-label="'+esc(fmt(d))+(has?', '+esc(W(e.w))+(done?', done':', planned'):'')+'"><span class="dn">'+pd(d).getDate()+'</span>'+(has?'<span class="chip'+WC(e.w)+(done?(e.t==='casey'?' k':''):e.t==='missed'?' pl x':' pl')+'"><b>'+e.w+'</b><span class="t">'+esc(SH(e.w))+'</span></span>':'')+'</button>';
   }
-  let h='<section><div class="mhead"><h2>'+esc(f.toLocaleDateString(undefined,{month:'long'}))+'</h2><span>'+y+'</span><button class="arw" data-mon="-1" aria-label="Previous month">‹</button><button class="arw" data-mon="1" aria-label="Next month">›</button></div>';
+  let h='<section class="calsec">';
   h+='<div class="grid">'+['S','M','T','W','T','F','S'].map((x,i)=>'<span class="wd">'+x+(i===5?'<small>'+esc(T())+'</small>':'<small>&nbsp;</small>')+'</span>').join('')+cells+'</div>';
-  h+='<div class="legend"><span><i class="chip w2">&nbsp;</i>Done</span><span><i class="chip w2 pl">&nbsp;</i>Planned</span><span><i class="chip w2 k">&nbsp;</i>Done with '+esc(T())+'</span><span>'+[1,2,3,4,5].map(w=>w+' '+esc(SH(w))).join(', ')+'</span></div>';
+  h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span><span><i class="sw w2 k"></i>With '+esc(T())+'</span></div>';
   if(month<=TODAY.slice(0,7))h+='<p class="note">'+nk+' with '+esc(T())+' and '+ns+' solo this month.</p>';
   h+='</section>';
   const autos=[];for(let i=0;i<14;i++){const d=add(TODAY,i),e=P[d];if(e&&e.t==='auto')autos.push([d,e.w])}
@@ -329,7 +333,7 @@ function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
   renderStrip();const st=$('#strip');
-  const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':'Gym Buddy';
+  const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':view==='cal'?calTitle():'Gym Buddy';
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===view?'page':'false');
   const act=document.activeElement;if(view==='settings'&&act&&act.matches('input[type=text]'))return;
   st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='settings'?vSettings():vToday();fab();
