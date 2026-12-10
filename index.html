@@ -276,7 +276,7 @@ function dayState(d){
   if(e.t==='missed')return Object.assign(o,{status:'Not logged',acts:[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Didn’t go',' data-del="'+e.id+'"']]});
   if(e.t==='auto')return Object.assign(o,{status:'Suggested',acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Skip',' data-skip="1"']]});
   if(e.skip)return{w:0,status:'Rest day',acts:[['Make it a gym day',' data-del="'+e.skip+'"']],rk};
-  if(past)return{w:0,status:'No session',rk,acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"']],alt:pick};
+  if(past)return{w:0,status:'No session',rk,acts:pickFor===d?[]:[['Log a workout',' data-pickopen="1"','p']],alt:pick};
   return Object.assign(o,{status:'Optional',why:'Not one of your usual gym days. If you go, this is the best fit. '+why(r),acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Plan it',' data-log="'+pick+'" data-st="plan"']]});
 }
 function fab(){
@@ -307,6 +307,7 @@ function vToday(){
 }
 function tail(st,d){let h='';
   if(st.k){h+='<section><h2>Did a different one?</h2><p class="mut">Pick what you actually did with '+esc(T())+', and the rotation follows it.</p>'+wtog('data-setfri','',st.w)+'</section>';return h}
+  if(st.alt&&pickFor===d)h+='<section><h2>Which one did you do?</h2><div class="opts">'+[1,2,3,4,5].map(w=>'<button class="opt'+WC(w)+'" data-log="'+w+'" data-st="done"><span class="sq">'+w+'</span><div><strong>Workout '+w+', '+esc(W(w))+'</strong></div></button>').join('')+'</div></section>';
   if(!st.rk||!st.w)return h;
   const rec=st.rk[0].w,cur=(plan(me)[d]||{}).w;
   h+='<section><h2>Why Workout '+rec+'</h2><p class="mut">The best pick is the workout with the most days between it and its nearest repeat, before or after, counting sessions with '+esc(T())+'. Tap another to plan it instead.</p><div class="opts">'+st.rk.map((x,i)=>{const tag=i===0?'<em>Best pick</em>':x.w===cur?'<em>Planned</em>':x.gap<4?'<em class="mut">Too close</em>':'';
@@ -371,7 +372,7 @@ function readUrl(){const p=location.pathname.replace(/\/+$/,'').split('/').filte
   else{view='today';day=p[0]==='day'&&RX.test(p[1]||'')?p[1]:TODAY;month=day.slice(0,7)}
   wsel=null}
 function urlFor(){return view==='work'?'/workouts':view==='settings'?'/settings':view==='cal'?'/month/'+month:day===TODAY?'/':'/day/'+day}
-let lastView=null;function syncUrl(){const u=urlFor();if(u!==location.pathname){if(lastView&&lastView!==view)history.pushState(null,'',u);else history.replaceState(null,'',u)}lastView=view}
+let lastView=null,pickFor=null;function syncUrl(){const u=urlFor();if(u!==location.pathname){if(lastView&&lastView!==view)history.pushState(null,'',u);else history.replaceState(null,'',u)}lastView=view}
 window.addEventListener('popstate',()=>{readUrl();lastView=view;render();window.scrollTo(0,0)});
 function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
@@ -407,7 +408,8 @@ document.addEventListener('click',e=>{
   else if(D.v){view=D.v;ls.set('view2',view);render();scrollToDay();window.scrollTo(0,0)}
   else if(D.seed){if(!seed)return;cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
   else if(D.anchor){cfg.anchor={d:D.ad,w:+D.anchor};putCfg()}
-  else if(D.log){log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
+  else if(D.pickopen){pickFor=day;render();requestAnimationFrame(()=>{const x=document.querySelector('.opts');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})})}
+  else if(D.log){pickFor=null;log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
   else if(D.done){putSession(Object.assign({},sessions[D.done],{s:'done',t:Date.now()}));toast('Logged')}
   else if(D.del){delSession(D.del)}
   else if(D.skip){putSession(mk(me,day,0,'skip','done'));toast('Rest day. The plan shifted.')}
