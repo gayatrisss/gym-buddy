@@ -287,16 +287,14 @@ function fab(){
 /* Home: a plain-language summary of today, readable by someone opening the app for the first time. */
 function greet(st){
   const n=user&&user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name)||'',first=n.split(' ')[0];
-  const wn=w=>'Workout '+w+', '+W(w),P=plan(me);
-  let nx=null;for(let d=add(TODAY,1);d<=add(TODAY,21);d=add(d,1)){const e=P[d];if(e&&e.w&&!e.skip){nx=[d,e];break}}
-  const next=nx?'Next: '+wn(nx[1].w)+(nx[1].t==='casey'?' with '+T():'')+', '+fmt(nx[0])+'.':'';
+  const wn=w=>'Workout '+w+', '+W(w);
   let line;
   if(st.k)line=st.status.startsWith('Done')?'Done: '+wn(st.w)+' with '+T()+'.':'Today is '+wn(st.w)+' with '+T()+'.';
   else if(st.status==='Done')line='Done today: '+wn(st.w)+'.';
   else if(st.status==='Planned'||st.status==='Suggested')line='Today is a gym day. Do '+wn(st.w)+'.';
   else if(st.status==='Rest day')line='Today is a rest day.';
   else line='Today is a rest day. If you go, do '+wn(st.w)+'.';
-  return '<div class="hello"><h2>Welcome back'+(first?', '+esc(first):'')+'.</h2><p>'+esc(line)+'</p>'+(next&&!(st.k&&!st.status.startsWith('Done'))?'<p class="mut">'+esc(next)+'</p>':'')+'<p class="mut about">Gym Buddy spaces out your five workouts around Fridays with '+esc(T())+'.</p></div><section>'+tile(st.w,TODAY,st.status)+'</section>';
+  return '<div class="hello"><h2>Welcome back'+(first?', '+esc(first):'')+'.</h2><p>'+esc(line)+'</p>'+'</div><section>'+tile(st.w,TODAY,st.status)+'</section>';
 }
 function vToday(){
   if(needSetup())return setup();
