@@ -424,7 +424,8 @@ async function loadRemote(){
   const n={};for(const x of a.data)n[x.id]={id:x.id,p:'me',d:String(x.d).slice(0,10),w:+x.w,k:x.k,s:x.s,t:+x.t||0};
   sessions=n;cfg=norm(b.data&&b.data.cfg);saveLocal();render();
 }
-const GC=window.GB_CONFIG||{},SB=GC.url&&GC.key&&window.supabase?window.supabase.createClient(GC.url,GC.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+/* Sign-in only runs on the live address; previews and local copies run in phone-only mode. */
+const GC=window.GB_CONFIG||{},LIVE=!GC.host||location.hostname===GC.host,SB=LIVE&&GC.url&&GC.key&&window.supabase?window.supabase.createClient(GC.url,GC.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let authReady=!SB;
 if(SB){
   sessions={};cfg=clone(DEF);
@@ -438,6 +439,7 @@ if(SB){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)loadRemote().catch(()=>{})});
 }
 render();
+if(!LIVE&&GC.url)setTimeout(()=>toast('Preview. Sign-in is off and data stays on this device.'),300);
 
 /* Keep data on this phone, and pick up a new day if the app stays open overnight. */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
