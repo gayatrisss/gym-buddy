@@ -421,6 +421,8 @@ async function loadRemote(){
   const dev=ls.get('local2',null);
   if(!a.data.length&&!b.data&&dev&&dev.sessions&&Object.keys(dev.sessions).length&&!ls.get('moved.'+uid,false)){
     ls.set('moved.'+uid,true);cfg=norm(dev.cfg);putCfg();putMany(Object.values(dev.sessions));toast('Moved this phone\u2019s history to your account');return}
+  /* Account is empty but this device has data saved under it (e.g. set up before the tables existed): upload it rather than wipe it. */
+  if(!a.data.length&&!b.data&&(Object.keys(sessions).length||!needSetup())){putCfg();putMany(Object.values(sessions));toast('Saved this device\u2019s data to your account');return}
   const n={};for(const x of a.data)n[x.id]={id:x.id,p:'me',d:String(x.d).slice(0,10),w:+x.w,k:x.k,s:x.s,t:+x.t||0};
   sessions=n;cfg=norm(b.data&&b.data.cfg);saveLocal();render();
 }
