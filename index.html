@@ -291,7 +291,8 @@ function greet(st){
   let line;
   if(st.k)line=st.status.startsWith('Done')?'Done: '+wn(st.w)+' with '+T()+'.':'Today is '+wn(st.w)+' with '+T()+'.';
   else if(st.status==='Done')line='Done today: '+wn(st.w)+'.';
-  else if(st.status==='Planned'||st.status==='Suggested')line='Today is a gym day. Do '+wn(st.w)+'.';
+  else if(st.status==='Planned')line='You planned '+wn(st.w)+' for today.';
+  else if(st.status==='Suggested')line='Today is one of your usual gym days. Do '+wn(st.w)+'.';
   else if(st.status==='Rest day')line='Today is a rest day.';
   else line='Today is a rest day. If you go, do '+wn(st.w)+'.';
   return '<div class="hello"><h2>Welcome back'+(first?', '+esc(first):'')+'.</h2><p>'+esc(line)+'</p>'+'</div><section>'+tile(st.w,TODAY,st.status)+'</section>';
