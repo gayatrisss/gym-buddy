@@ -94,7 +94,6 @@ p{margin:0 0 10px}
 /* lists */
 .opts{display:grid;gap:4px}
 .works{display:grid;gap:12px;margin-top:8px}.wk{background:var(--c);color:var(--i);border-radius:24px;padding:22px 22px 24px}.wkh{margin-bottom:16px}.wkh small{display:block;font-size:14px;font-weight:700;opacity:.8}.wkh h2{margin:2px 0 0;font-size:30px;letter-spacing:-.035em;line-height:1.05;font-weight:800}
-.wk input.wkname[type=text]{display:block;width:100%;margin:4px 0 0;padding:4px 10px;border:0;border-radius:10px;background:color-mix(in srgb,var(--i) 12%,transparent);color:var(--i);font:inherit;font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.1}.wk input.wkname:focus{outline:2px solid var(--i);outline-offset:0}.wkname::placeholder{color:var(--i);opacity:.4}
 .wk dl{display:grid;grid-template-columns:84px 1fr;gap:9px 12px;margin:0}.wk dt{font-size:13px;font-weight:650;opacity:.7;padding-top:2px}.wk dd{margin:0;font-weight:600;line-height:1.35}
 .opt{display:flex;align-items:center;gap:14px;padding:10px 8px;border-radius:14px;text-align:left;min-height:60px;width:100%}
 button.opt:active{background:var(--sub)}
@@ -346,7 +345,7 @@ const WORK=[
  [['Warm-up','TKEs, lateral band walks, single-leg sit-to-stand'],['Circuit','Hamstring curls, sit-ups on a ball, single-leg hip thrusts'],['Main lift','Barbell hip thrust'],['Finish','Bulgarian split squats, lat pulldowns, accessories']],
  [['Warm-up','Suitcase carries, clamshells, back extensions'],['Superset','Medicine ball slams, trap bar deadlift'],['Superset','Chin-ups, push-ups'],['Finish','Glute bridges, banded walks, dumbbell raises']]];
 function vWorkouts(){
-  return '<section class="works">'+[1,2,3,4,5].map(w=>'<article class="wk'+WC(w)+'"><div class="wkh"><small>Workout '+w+'</small>'+(editW?'<input type="text" class="wkname" data-wn="'+(w-1)+'" value="'+esc(cfg.workouts[w-1]||'')+'" placeholder="Workout '+w+'" aria-label="Name of workout '+w+'">':'<h2>'+esc(W(w))+'</h2>')+'</div><dl>'+WORK[w-1].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></article>').join('')+'</section>';
+  return '<section class="works">'+[1,2,3,4,5].map(w=>'<article class="wk'+WC(w)+'"><div class="wkh"><small>Workout '+w+'</small><h2>'+esc(W(w))+'</h2></div><dl>'+WORK[w-1].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></article>').join('')+'</section>';
 }
 function vSettings(){
   const f=dow(TODAY)===5?TODAY:nextFri(TODAY),fw=fridayW(f,me);
@@ -372,12 +371,12 @@ function readUrl(){const p=location.pathname.replace(/\/+$/,'').split('/').filte
   else{view='today';day=p[0]==='day'&&RX.test(p[1]||'')?p[1]:TODAY;month=day.slice(0,7)}
   wsel=null}
 function urlFor(){return view==='work'?'/workouts':view==='settings'?'/settings':view==='cal'?'/month/'+month:day===TODAY?'/':'/day/'+day}
-let lastView=null,pickFor=null,editW=false;function syncUrl(){const u=urlFor();if(u!==location.pathname){if(lastView&&lastView!==view)history.pushState(null,'',u);else history.replaceState(null,'',u)}lastView=view}
+let lastView=null,pickFor=null;function syncUrl(){const u=urlFor();if(u!==location.pathname){if(lastView&&lastView!==view)history.pushState(null,'',u);else history.replaceState(null,'',u)}lastView=view}
 window.addEventListener('popstate',()=>{readUrl();lastView=view;render();window.scrollTo(0,0)});
 function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
-  renderStrip();const st=$('#strip');const tb=$('.tbtn');if(view==='work'){tb.hidden=false;tb.textContent=editW?'Done':'Edit';tb.dataset.edit='1';delete tb.dataset.today}else{tb.hidden=view==='settings';tb.textContent='Today';tb.dataset.today='1';delete tb.dataset.edit;if(view!=='work')editW=false}syncUrl();
+  renderStrip();const st=$('#strip');$('.tbtn').hidden=!(view==='today'||view==='cal');syncUrl();
   const T0=$('#ttl');T0.innerHTML=view==='today'||view==='cal'?'<span class="seg" role="group" aria-label="Zoom"><button data-v="today" aria-pressed="'+(view==='today')+'">Day</button><button data-v="cal" aria-pressed="'+(view==='cal')+'">Month</button></span>':view==='work'?'Workouts':'Settings';
   const tab=view==='cal'?'plan':view==='today'?'plan':view;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',(b.dataset.tab||b.dataset.v)===tab?'page':'false');
   const act=document.activeElement;if((view==='settings'||view==='work')&&act&&act.matches('input[type=text]'))return;
@@ -408,7 +407,6 @@ document.addEventListener('click',e=>{
   else if(D.v){view=D.v;ls.set('view2',view);render();scrollToDay();window.scrollTo(0,0)}
   else if(D.seed){if(!seed)return;cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
   else if(D.anchor){cfg.anchor={d:D.ad,w:+D.anchor};putCfg()}
-  else if(D.edit){editW=!editW;render();if(editW)setTimeout(()=>{const x=document.querySelector('.wkname');if(x)x.focus()},0)}
   else if(D.pickopen){pickFor=day;render();requestAnimationFrame(()=>{const x=document.querySelector('.opts');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})})}
   else if(D.log){pickFor=null;log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
   else if(D.done){putSession(Object.assign({},sessions[D.done],{s:'done',t:Date.now()}));toast('Logged')}
