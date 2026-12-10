@@ -89,6 +89,8 @@ p{margin:0 0 10px}
 .b.t{flex:0 0 auto;background:none;color:var(--mut);padding:0 4px;min-height:44px}
 /* lists */
 .opts{display:grid;gap:4px}
+.works{display:grid;gap:36px;margin-top:8px}.wkh{display:flex;align-items:center;gap:14px;margin-bottom:14px}.wk .sq{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--c);color:var(--i);flex:none}.wkh small{display:block;font-size:13px;font-weight:600;color:var(--mut)}.wkh h2{margin:0;font-size:24px;letter-spacing:-.025em;line-height:1.15}
+.wk dl{display:grid;grid-template-columns:88px 1fr;gap:10px 12px;margin:0}.wk dt{font-size:13px;font-weight:650;color:var(--mut);padding-top:2px}.wk dd{margin:0;font-weight:550;line-height:1.35}
 .opt{display:flex;align-items:center;gap:14px;padding:10px 8px;border-radius:14px;text-align:left;min-height:60px;width:100%}
 button.opt:active{background:var(--sub)}
 .opt .sq{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--c);color:var(--i);flex:none}
@@ -105,7 +107,7 @@ button.opt:active{background:var(--sub)}
 textarea{font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:0;background:var(--sub);width:100%;resize:vertical}
 input[type=text]{font-size:16px;min-height:48px;padding:10px 14px;border-radius:12px;border:0;background:var(--sub)}
 nav{display:flex;justify-content:center;gap:4px;padding:2px 12px 4px}
-nav button{flex:1;max-width:150px;min-height:46px;font-weight:650;color:var(--mut);font-size:14px;letter-spacing:.01em;position:relative;background:none}
+nav button{flex:1;max-width:130px;min-height:46px;font-weight:650;color:var(--mut);font-size:14px;letter-spacing:.01em;position:relative;background:none}
 nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
 .note{font-size:14px;color:var(--mut);margin-top:12px}
 .toast[hidden],.fab[hidden],.dock[hidden],nav[hidden],header[hidden]{display:none}
@@ -123,7 +125,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 </header>
 <main id="main"><p class="note">Loading your plan…</p></main>
 <div class="dock"><div id="fab" class="fab" hidden></div>
-<nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="settings">Settings</button></nav></div>
+<nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="work">Workouts</button><button data-v="settings">Settings</button></nav></div>
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -309,8 +311,17 @@ function vCal(){
   h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span><span><i class="sw w2 k"></i>With '+esc(T())+'</span></div>';
   if(month<=TODAY.slice(0,7))h+='<p class="note">'+nk+' with '+esc(T())+' and '+ns+' solo this month.</p>';
   h+='</section>';
-  h+='<section><h2>The five</h2><div class="opts">'+[1,2,3,4,5].map(w=>'<div class="opt'+WC(w)+'"><span class="sq">'+w+'</span><div><strong>'+esc(W(w))+'</strong></div></div>').join('')+'</div></section>';
   return h;
+}
+/* What's in each workout, in session order. A short summary, not a full program. */
+const WORK=[
+ [['Warm-up','Tibialis raises, Peterson step-downs'],['Main lift','Back squat'],['Then','Pull-ups, bench press'],['Abs','Sit-ups on a ball']],
+ [['Warm-up','Single-leg deadlifts, glute bridges'],['Main lift','Barbell RDL'],['Superset','Negative pull-ups, landmines'],['Abs','Russian twists']],
+ [['Warm-up','Tricep extensions, Jefferson curls'],['Main lift','Barbell overhead press'],['Superset','Bar hang, chest press'],['Abs','Medicine ball crunches, stability ball tucks']],
+ [['Warm-up','TKEs, lateral band walks, single-leg sit-to-stand'],['Circuit','Hamstring curls, sit-ups on a ball, single-leg hip thrusts'],['Main lift','Barbell hip thrust'],['Finish','Bulgarian split squats, lat pulldowns, accessories']],
+ [['Warm-up','Suitcase carries, clamshells, back extensions'],['Superset','Medicine ball slams, trap bar deadlift'],['Superset','Chin-ups, push-ups'],['Finish','Glute bridges, banded walks, dumbbell raises']]];
+function vWorkouts(){
+  return '<section class="works">'+[1,2,3,4,5].map(w=>'<article class="wk'+WC(w)+'"><div class="wkh"><span class="sq">'+w+'</span><div><small>Workout '+w+'</small><h2>'+esc(W(w))+'</h2></div></div><dl>'+WORK[w-1].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></article>').join('')+'</section>';
 }
 function vSettings(){
   const f=dow(TODAY)===5?TODAY:nextFri(TODAY),fw=fridayW(f,me);
@@ -336,7 +347,7 @@ function render(){
   const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':view==='cal'?calTitle():'Gym Buddy';
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===view?'page':'false');
   const act=document.activeElement;if(view==='settings'&&act&&act.matches('input[type=text]'))return;
-  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='settings'?vSettings():vToday();fab();
+  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();
 }
 function scrollToDay(){return;const b=document.querySelector('.day[aria-pressed=true]')||document.querySelector('.day[data-day="'+TODAY+'"]');if(b)b.scrollIntoView({inline:'center',block:'nearest'})}
 
