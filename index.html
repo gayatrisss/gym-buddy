@@ -307,7 +307,7 @@ function vToday(){
 }
 function tail(st,d){let h='';
   if(st.k){h+='<section><h2>Did a different one?</h2><p class="mut">Pick what you actually did with '+esc(T())+', and the rotation follows it.</p>'+wtog('data-setfri','',st.w)+'</section>';return h}
-  if(!st.rk)return h;
+  if(!st.rk||!st.w)return h;
   const rec=st.rk[0].w,cur=(plan(me)[d]||{}).w;
   h+='<section><h2>Why Workout '+rec+'</h2><p class="mut">The best pick is the workout with the most days between it and its nearest repeat, before or after, counting sessions with '+esc(T())+'. Tap another to plan it instead.</p><div class="opts">'+st.rk.map((x,i)=>{const tag=i===0?'<em>Best pick</em>':x.w===cur?'<em>Planned</em>':x.gap<4?'<em class="mut">Too close</em>':'';
     return '<button class="opt'+WC(x.w)+(x.gap<4&&x.w!==cur?' no':'')+'" data-swap="'+x.w+'" aria-label="Plan '+esc(W(x.w))+'"><span class="sq">'+x.w+'</span><div><strong>'+esc(W(x.w))+'</strong><small>'+esc(why(x))+'</small></div>'+tag+'</button>'}).join('')+'</div></section>';
