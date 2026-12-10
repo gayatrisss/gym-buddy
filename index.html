@@ -33,7 +33,7 @@ h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}.mbtn{fo
 .day[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink)}.day{border-radius:14px}.day[aria-pressed=true] small{color:inherit;opacity:.7}
 .day i{width:14px;height:4px;border-radius:3px;background:var(--c)}.day i.pl{background:color-mix(in srgb,var(--c) 35%,transparent)}.day i.none{background:none}.day{position:relative;padding-bottom:12px}.day.now::before{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ink)}.day.now small{color:var(--ink)}
 main{max-width:560px;margin:0 auto;padding:12px 20px calc(180px + env(safe-area-inset-bottom))}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 32px));display:flex;gap:8px;padding:8px;border-radius:20px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:6}.fab .b{flex:1 1 0;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}.fab .b.p{flex:2 1 0}
+/* One bottom dock: the day's actions sit right above quiet text tabs, on a single surface. */.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}.fab{display:flex;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 2px}.fab .b{flex:1 1 0;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}.fab .b.p{flex:2 1 0}
 .gap{text-align:right;flex:none;font-size:13px;color:var(--mut);line-height:1.1}.gap b{display:block;font-size:22px;color:var(--ink);font-weight:800;letter-spacing:-.02em}
 main{touch-action:pan-y;will-change:transform}
 section{margin:0 0 40px}
@@ -100,11 +100,11 @@ button.opt:active{background:var(--sub)}
 .field{display:grid;gap:6px;margin-bottom:14px}.field span{font-size:14px;color:var(--mut)}
 textarea{font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:0;background:var(--sub);width:100%;resize:vertical}
 input[type=text]{font-size:16px;min-height:48px;padding:10px 14px;border-radius:12px;border:0;background:var(--sub)}
-nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;justify-content:center;padding:6px 12px calc(6px + env(safe-area-inset-bottom));z-index:5;gap:4px}
-nav button{flex:1;max-width:170px;min-height:50px;font-weight:700;color:var(--mut);font-size:15px;border-radius:12px}
-nav button[aria-current=page]{color:var(--ink);background:var(--sub)}
+nav{display:flex;justify-content:center;gap:4px;padding:2px 12px 4px}
+nav button{flex:1;max-width:150px;min-height:46px;font-weight:650;color:var(--mut);font-size:14px;letter-spacing:.01em;position:relative;background:none}
+nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
 .note{font-size:14px;color:var(--mut);margin-top:12px}
-.toast[hidden],.fab[hidden],nav[hidden],header[hidden]{display:none}
+.toast[hidden],.fab[hidden],.dock[hidden],nav[hidden],header[hidden]{display:none}
 .signin{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:6px;max-width:380px;margin:0 auto;text-align:left}.signin h2{font-size:40px;letter-spacing:-.04em;margin:18px 0 6px}.signin .gbtn{flex:none;width:100%;margin-top:18px}/* Google's real button sits invisibly on top of ours and takes the tap; without it, ours falls back to the redirect sign-in. */.gwrap{position:relative;margin-top:18px}.gwrap .gbtn{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px}.gg{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff}.gsi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:.01;transform:scaleY(1.25)}.gwrap:has(.gsi:hover) .gbtn{opacity:.88}.gwrap:has(.gsi:active) .gbtn{transform:scale(.98)}.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .logo{display:flex;align-items:flex-end;gap:6px;height:56px}.logo i{width:14px;border-radius:5px;background:var(--c)}.logo i:nth-child(1){height:42%}.logo i:nth-child(2){height:62%}.logo i:nth-child(3){height:30%}.logo i:nth-child(4){height:78%}.logo i:nth-child(5){height:52%}
 .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;display:flex;gap:14px;align-items:center;z-index:9;white-space:nowrap}
@@ -118,8 +118,8 @@ nav button[aria-current=page]{color:var(--ink);background:var(--sub)}
   <div class="strip" id="strip" aria-label="Pick a day"></div>
 </header>
 <main id="main"><p class="note">Loading your plan…</p></main>
-<div id="fab" class="fab" hidden></div>
-<nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="settings">Settings</button></nav>
+<div class="dock"><div id="fab" class="fab" hidden></div>
+<nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="settings">Settings</button></nav></div>
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -326,7 +326,7 @@ function renderStrip(dir){
   if(dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(const el of st.querySelectorAll('.day'))el.animate([{transform:'translateX('+(dir*24)+'px)',opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})}
 }
 function render(){
-  const gate=SB&&!user;$('header').hidden=gate;$('#nav').hidden=gate;
+  const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
   renderStrip();const st=$('#strip');
   const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':'Gym Buddy';
