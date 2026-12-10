@@ -84,6 +84,9 @@ p{margin:0 0 10px}
 .tile h3 small{display:block;font-size:16px;letter-spacing:-.01em;font-weight:700;margin-bottom:6px;opacity:.85}
 .tile h3{font-size:clamp(34px,10vw,46px);line-height:1;margin:0;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
 .why{margin:14px 2px 0;color:var(--mut)}
+.onb{max-width:420px;margin:0 auto;padding-top:calc(env(safe-area-inset-top) + 28px)}.onb .logo{margin-bottom:22px}.onb h2.big{font-size:38px;letter-spacing:-.04em;line-height:1.05;margin:0 0 10px}.onb h2{font-size:24px;letter-spacing:-.025em;margin:8px 0 8px}.onb .q2{margin-top:34px}.onb .opts{margin-top:28px;gap:10px}.onb .btns{margin-top:34px}.onb .back{color:var(--mut);margin-bottom:18px;font-weight:600}
+.opt.pick{background:var(--sub);padding:18px 18px;border-radius:18px}.opt.pick strong{font-size:18px;margin-bottom:4px}.opt.pick em{font-size:22px;color:var(--mut)}
+.b[disabled]{opacity:.35}
 .hello{margin:18px 2px 20px}.hello h2{margin:0 0 10px;font-size:34px;letter-spacing:-.035em;line-height:1.08}.hello p{margin:0 0 8px;font-size:18px;line-height:1.4;font-weight:550}.hello p.mut{font-size:16px;font-weight:500}.hello .about{font-size:14px;font-weight:450;margin-top:14px;opacity:.8}
 .seg{display:inline-flex;background:var(--sub);border-radius:12px;padding:3px;gap:2px}.seg button{min-height:34px;padding:0 16px;border-radius:9px;font-weight:650;font-size:14px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 .opt.sug{opacity:.75}
@@ -252,6 +255,20 @@ function tile(w,d,status){
 
 /* ---------- views ---------- */
 const wtog=(attr,extra,sel)=>'<div class="tog w">'+[1,2,3,4,5].map(w=>'<button class="'+WC(w).trim()+'" '+attr+'="'+w+'"'+extra+' aria-pressed="'+(sel===w)+'" aria-label="'+esc(W(w))+'">'+w+'</button>').join('')+'</div>';
+/* Onboarding, shown full screen after sign-in until a Friday rotation exists. */
+let onb=null;
+const onbOn=()=>onb!==null||needSetup();
+function vOnb(){
+  const logo='<div class="logo" aria-hidden="true">'+[1,2,3,4,5].map(w=>'<i class="'+WC(w).trim()+'"></i>').join('')+'</div>';
+  if(onb==='fresh'){const f=dow(TODAY)===5?TODAY:nextFri(TODAY);
+    return '<section class="onb"><button class="lnk back" data-onb="start">Back</button><h2>Which workout is '+esc(fmt(f))+' with '+esc(T())+'?</h2><p class="mut">'+esc(T())+' goes through Workouts 1 to 5 in order, one each Friday. Pick the one you\u2019re on and the rest follows.</p>'+wtog('data-anchor',' data-ad="'+f+'"',cfg.anchor&&cfg.anchor.w)+
+    '<h2 class="q2">Which days do you usually go on your own?</h2><p class="mut">Gym Buddy suggests a workout for up to two of these a week.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>'+
+    '<div class="btns"><button class="b p" data-onbdone="1"'+(cfg.anchor?'':' disabled')+'>Start planning</button></div></section>'}
+  const n=seed&&seed.sessions?seed.sessions.length:0;
+  return '<section class="onb">'+logo+'<h2 class="big">Welcome to Gym Buddy</h2><p class="mut">It plans which of your five workouts to do on each gym day, around your Fridays with '+esc(T())+', and keeps track of what you\u2019ve done.</p><div class="opts">'+
+    (n?'<button class="opt pick" data-seed="1"><div><strong>Start with our history</strong><small>'+n+' sessions with '+esc(T())+' and solo, Oct 30 to Dec 9. You can change anything after.</small></div><em aria-hidden="true">›</em></button>':'')+
+    '<button class="opt pick" data-onb="fresh"><div><strong>Start fresh</strong><small>Pick where you are in '+esc(T())+'\u2019s rotation and the days you like to go.</small></div><em aria-hidden="true">›</em></button></div></section>';
+}
 function setup(){
   const f=dow(TODAY)===5?TODAY:nextFri(TODAY);
   let h='<section><h2>Which workout is '+esc(fmt(f))+' with '+esc(T())+'?</h2><p class="mut">The Friday rotation steps forward one workout each week from here.</p>'+wtog('data-anchor',' data-ad="'+f+'"',0)+'</section>';
@@ -375,6 +392,8 @@ window.addEventListener('popstate',()=>{readUrl();lastView=view;render();window.
 function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
+  if(onbOn()){$('header').hidden=true;$('.dock').hidden=true;$('#main').innerHTML=vOnb();return}
+  $('header').hidden=false;$('.dock').hidden=false;
   renderStrip();const st=$('#strip');$('.tbtn').hidden=!(view==='today'||view==='cal');syncUrl();
   const T0=$('#ttl');T0.innerHTML=view==='today'||view==='cal'?'<span class="seg" role="group" aria-label="Zoom"><button data-v="today" aria-pressed="'+(view==='today')+'">Day</button><button data-v="cal" aria-pressed="'+(view==='cal')+'">Month</button></span>':view==='work'?'Workouts':'Settings';
   const tab=view==='cal'?'plan':view==='today'?'plan':view;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',(b.dataset.tab||b.dataset.v)===tab?'page':'false');
@@ -404,7 +423,9 @@ document.addEventListener('click',e=>{
   else if(D.today!=null){day=TODAY;wsel=null;month=TODAY.slice(0,7);render();scrollToDay();window.scrollTo(0,0)}
   else if(D.day){day=D.day;wsel=null;view='today';ls.set('view2',view);render();scrollToDay();window.scrollTo(0,0)}
   else if(D.v){view=D.v;ls.set('view2',view);render();scrollToDay();window.scrollTo(0,0)}
-  else if(D.seed){if(!seed)return;cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
+  else if(D.onb){onb=D.onb==='start'?null:D.onb;if(onb==='fresh'&&cfg.anchor==null){cfg.days=[];putCfg()}else render();window.scrollTo(0,0)}
+  else if(D.onbdone){onb=null;view='today';day=TODAY;render();window.scrollTo(0,0)}
+  else if(D.seed){if(!seed)return;onb=null;view='today';day=TODAY;cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
   else if(D.anchor){cfg.anchor={d:D.ad,w:+D.anchor};putCfg()}
   else if(D.pickopen){pickFor=day;render();requestAnimationFrame(()=>{const x=document.querySelector('.opts');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})})}
   else if(D.log){pickFor=null;log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
