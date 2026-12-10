@@ -99,6 +99,7 @@ button.opt:active{background:var(--sub)}
 .tog button{min-height:44px;min-width:50px;padding:0 12px;border-radius:12px;font-weight:700;background:var(--sub)}
 .tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tog.w button{width:50px;background:var(--c);color:var(--i);opacity:.45}.tog.w button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--i)}
+.tog.days{flex-wrap:nowrap}.tog.days button{flex:1 1 0;min-width:0;padding:0}
 .meter{display:flex;gap:6px;margin-top:10px;max-width:220px}.meter i{flex:1;height:10px;border-radius:5px;background:var(--sub)}.meter i.on{background:var(--ink)}
 .field{display:grid;gap:6px;margin-bottom:14px}.field span{font-size:14px;color:var(--mut)}
 textarea{font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:0;background:var(--sub);width:100%;resize:vertical}
@@ -308,14 +309,13 @@ function vCal(){
   h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span><span><i class="sw w2 k"></i>With '+esc(T())+'</span></div>';
   if(month<=TODAY.slice(0,7))h+='<p class="note">'+nk+' with '+esc(T())+' and '+ns+' solo this month.</p>';
   h+='</section>';
-  const autos=[];for(let i=0;i<14;i++){const d=add(TODAY,i),e=P[d];if(e&&e.t==='auto')autos.push([d,e.w])}
-  h+='<section><h2>Your gym days</h2><p class="mut">Up to two a week get a suggestion, picked so the same workout lands as far apart as possible, counting sessions with '+esc(T())+'.</p><div class="tog">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>'+(autos.length?'<div class="btns"><button class="b p" data-lock="'+esc(JSON.stringify(autos))+'">Plan the next two weeks</button></div>':'')+'</section>';
   h+='<section><h2>The five</h2><div class="opts">'+[1,2,3,4,5].map(w=>'<div class="opt'+WC(w)+'"><span class="sq">'+w+'</span><div><strong>'+esc(W(w))+'</strong></div></div>').join('')+'</div></section>';
   return h;
 }
 function vSettings(){
   const f=dow(TODAY)===5?TODAY:nextFri(TODAY),fw=fridayW(f,me);
-  return '<section><h2>Trainer</h2><label class="field"><span>Name</span><input type="text" data-tr value="'+esc(cfg.trainer)+'"></label></section>'+
+  return '<section><h2>Usual gym days</h2><p class="mut">The days you usually go on your own. Gym Buddy suggests a workout for up to two of them each week. You can still log or plan any day.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div></section>'+
+  '<section><h2>Trainer</h2><label class="field"><span>Name</span><input type="text" data-tr value="'+esc(cfg.trainer)+'"></label></section>'+
   '<section><h2>Workout names</h2>'+cfg.workouts.map((w,i)=>'<label class="field"><span>Workout '+(i+1)+'</span><input type="text" data-wn="'+i+'" value="'+esc(w)+'"></label>').join('')+'</section>'+
   '<section><h2>Friday rotation</h2><p class="mut">'+esc(fmt(f))+' with '+esc(T())+' is</p>'+wtog('data-anchor',' data-ad="'+f+'"',fw&&fw.w)+'<p class="note">Logged sessions always win over this. Each week moves one step, and 5 wraps back to 1.</p></section>'+
   (user?'<section><h2>Account</h2><p class="mut">Signed in as '+esc(user.email||'you')+'. Your plan and history sync to any phone where you sign in.</p><div class="btns"><button class="b" data-signout="1">Sign out</button></div></section>':'')+
