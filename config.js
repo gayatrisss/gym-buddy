@@ -4,6 +4,6 @@
 // with data stored on the device only.
 window.GB_CONFIG = {
   url: 'https://fnufhzkbripqahljfcwz.supabase.co',
-  key: '',
+  key: 'sb_publishable_GY3sWv-P8wYEZrH5Yt_FiA__Vgs-Vrz',
   googleClientId: '571786808988-jkcvsiv8smj1jc33neu7b1vt6j1saja6.apps.googleusercontent.com'
 };
