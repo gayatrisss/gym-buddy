@@ -41,9 +41,9 @@ h2{font-size:22px;margin:0 0 14px;font-weight:800;letter-spacing:-.025em;line-he
 .mut{color:var(--mut)}.small{font-size:14px}
 p{margin:0 0 10px}
 /* calendar */
-.mhead{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+.mhead{display:flex;align-items:center;gap:8px;margin:6px 8px 12px}
 .mhead h2{margin:0;font-size:34px;letter-spacing:-.035em}
-.mhead span{color:var(--mut);font-weight:600;flex:1}
+.mhead .mt{color:var(--ink);font-weight:800;flex:1}.mhead .mt span{color:var(--mut);font-weight:600}
 .arw{width:44px;height:44px;border-radius:12px;font-size:22px;font-weight:700;display:grid;place-items:center}
 .arw:active{background:var(--sub)}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -83,6 +83,9 @@ p{margin:0 0 10px}
 .tile h3 small{display:block;font-size:16px;letter-spacing:-.01em;font-weight:700;margin-bottom:6px;opacity:.85}
 .tile h3{font-size:clamp(34px,10vw,46px);line-height:1;margin:0;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
 .why{margin:14px 2px 0;color:var(--mut)}
+.hello{margin:18px 2px 20px}.hello h2{margin:0 0 10px;font-size:34px;letter-spacing:-.035em;line-height:1.08}.hello p{margin:0 0 8px;font-size:18px;line-height:1.4;font-weight:550}.hello p.mut{font-size:16px;font-weight:500}.hello .about{font-size:14px;font-weight:450;margin-top:14px;opacity:.8}
+.seg{display:inline-flex;background:var(--sub);border-radius:12px;padding:3px;gap:2px}.seg button{min-height:34px;padding:0 16px;border-radius:9px;font-weight:650;font-size:14px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.opt.sug{opacity:.75}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .b{min-height:50px;padding:0 18px;border-radius:14px;font-weight:700;font-size:16px;background:var(--sub);flex:1 1 130px}
 .b.p{background:var(--ink);color:var(--bg)}
@@ -125,7 +128,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 </header>
 <main id="main"><p class="note">Loading your plan…</p></main>
 <div class="dock"><div id="fab" class="fab" hidden></div>
-<nav id="nav"><button data-v="today">Daily</button><button data-v="cal">Calendar</button><button data-v="work">Workouts</button><button data-v="settings">Settings</button></nav></div>
+<nav id="nav"><button data-v="today" data-tab="plan">Planner</button><button data-v="work" data-tab="work">Workouts</button><button data-v="settings">Settings</button></nav></div>
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -153,7 +156,7 @@ const norm=c=>{const o=Object.assign(clone(DEF),c||{});o.workouts=o.workouts.map
 let user=null,wsel=null,cfg=clone(DEF),sessions={},db=null,UID=null,seed={"label":"Sessions with Kaci and solo sessions from Oct 30 to Dec 9.","anchor":{"d":"2026-12-11","w":2},"sessions":[{"d":"2026-10-30","w":1,"k":"casey"},{"d":"2026-11-06","w":2,"k":"casey"},{"d":"2026-11-10","w":2,"k":"solo"},{"d":"2026-11-12","w":1,"k":"solo"},{"d":"2026-11-13","w":3,"k":"casey"},{"d":"2026-11-16","w":2,"k":"solo"},{"d":"2026-11-19","w":3,"k":"solo"},{"d":"2026-11-20","w":4,"k":"casey"},{"d":"2026-11-22","w":1,"k":"solo"},{"d":"2026-11-25","w":5,"k":"casey"},{"d":"2026-11-28","w":2,"k":"solo"},{"d":"2026-12-01","w":4,"k":"solo"},{"d":"2026-12-03","w":5,"k":"solo"},{"d":"2026-12-04","w":1,"k":"casey"},{"d":"2026-12-06","w":3,"k":"solo"},{"d":"2026-12-09","w":4,"k":"solo"}]},resetAsk=false,restoreOpen=false;
 const ls={get(k,d){try{const v=localStorage.getItem('rot.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rot.'+k,JSON.stringify(v))}catch(e){}}};
 const me='me';let day=TODAY,view=ls.get('view2','today'),month=TODAY.slice(0,7),horizon=add(TODAY,35);
-if(!['today','cal','settings'].includes(view))view='cal';
+if(!['today','cal','work','settings'].includes(view))view='today';
 const local=ls.get('local2',null);if(local){cfg=norm(local.cfg);sessions=local.sessions||{}}
 const W=n=>cfg.workouts[n-1]||('Workout '+n);
 const T=()=>cfg.trainer||'Trainer';
@@ -281,10 +284,28 @@ function fab(){
   const st=dayState(day);f.hidden=false;
   f.innerHTML=st.acts.map(a=>'<button class="b'+(a[2]?' p':'')+'"'+a[1]+'>'+esc(a[0])+'</button>').join('');
 }
+/* Home: a plain-language summary of today, readable by someone opening the app for the first time. */
+function greet(st){
+  const n=user&&user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name)||'',first=n.split(' ')[0];
+  const wn=w=>'Workout '+w+', '+W(w),P=plan(me);
+  let nx=null;for(let d=add(TODAY,1);d<=add(TODAY,21);d=add(d,1)){const e=P[d];if(e&&e.w&&!e.skip){nx=[d,e];break}}
+  const next=nx?'Next: '+wn(nx[1].w)+(nx[1].t==='casey'?' with '+T():'')+', '+fmt(nx[0])+'.':'';
+  let line;
+  if(st.k)line=st.status.startsWith('Done')?'Done: '+wn(st.w)+' with '+T()+'.':'Today is '+wn(st.w)+' with '+T()+'.';
+  else if(st.status==='Done')line='Done today: '+wn(st.w)+'.';
+  else if(st.status==='Planned'||st.status==='Suggested')line='Today is a gym day. Do '+wn(st.w)+'.';
+  else if(st.status==='Rest day')line='Today is a rest day.';
+  else line='Today is a rest day. If you go, do '+wn(st.w)+'.';
+  return '<div class="hello"><h2>Welcome back'+(first?', '+esc(first):'')+'.</h2><p>'+esc(line)+'</p>'+(next&&!(st.k&&!st.status.startsWith('Done'))?'<p class="mut">'+esc(next)+'</p>':'')+'<p class="mut about">Gym Buddy spaces out your five workouts around Fridays with '+esc(T())+'.</p></div><section>'+tile(st.w,TODAY,st.status)+'</section>';
+}
 function vToday(){
   if(needSetup())return setup();
   const d=day,st=dayState(d);
+  if(d===TODAY)return greet(st)+tail(st,d);
   let h='<div class="dhead"><h2>'+esc(pd(d).toLocaleDateString(undefined,{weekday:'long'}))+'<span>'+esc(pd(d).toLocaleDateString(undefined,{month:'long',day:'numeric'}))+'</span></h2>'+'<em>'+esc(st.status)+'</em></div><section>'+tile(st.w,d,st.status)+(st.why&&st.w?'<p class="why">'+esc(st.why)+'</p>':'')+'</section>';
+  return h+tail(st,d);
+}
+function tail(st,d){let h='';
   if(st.k){h+='<section><h2>Did a different one?</h2><p class="mut">Pick what you actually did with '+esc(T())+', and the rotation follows it.</p>'+wtog('data-setfri','',st.w)+'</section>';return h}
   if(!st.rk)return h;
   const rec=st.rk[0].w,cur=(plan(me)[d]||{}).w;
@@ -306,11 +327,13 @@ function vCal(){
     if(done)e.t==='casey'?nk++:ns++;
     cells+='<button class="cd'+(inM?'':' out')+(d===TODAY?' now':'')+(d===day?' sel':'')+'" data-pick="'+d+'" aria-label="'+esc(fmt(d))+(has?', '+esc(W(e.w))+(done?', done':', planned'):'')+'"><span class="dn">'+pd(d).getDate()+'</span>'+(has?'<span class="chip'+WC(e.w)+(done?(e.t==='casey'?' k':''):e.t==='missed'?' pl x':' pl')+'"><b>'+e.w+'</b><span class="t">'+esc(SH(e.w))+'</span></span>':'')+'</button>';
   }
-  let h='<section class="calsec">';
+  let h='<section class="calsec"><div class="mhead">'+calTitle()+'</div>';
   h+='<div class="grid">'+['S','M','T','W','T','F','S'].map((x,i)=>'<span class="wd">'+x+(i===5?'<small>'+esc(T())+'</small>':'<small>&nbsp;</small>')+'</span>').join('')+cells+'</div>';
   h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span><span><i class="sw w2 k"></i>With '+esc(T())+'</span></div>';
   if(month<=TODAY.slice(0,7))h+='<p class="note">'+nk+' with '+esc(T())+' and '+ns+' solo this month.</p>';
   h+='</section>';
+  const up=[];for(let d=add(TODAY,1);d<=add(TODAY,35)&&up.length<5;d=add(d,1)){const e=P[d];if(e&&e.w&&!e.skip&&e.t!=='done')up.push([d,e])}
+  if(up.length)h+='<section><h2>Coming up</h2><div class="opts">'+up.map(([d,e])=>'<button class="opt'+WC(e.w)+(e.t==='auto'?' sug':'')+'" data-pick="'+d+'"><span class="sq">'+e.w+'</span><div><strong>Workout '+e.w+', '+esc(W(e.w))+'</strong><small>'+esc(fmt(d))+(e.t==='casey'?', with '+esc(T()):e.t==='auto'?', suggested':', planned')+'</small></div></button>').join('')+'</div></section>';
   return h;
 }
 /* What's in each workout, in session order. A short summary, not a full program. */
@@ -344,8 +367,8 @@ function render(){
   const gate=SB&&!user;$('header').hidden=gate;$('.dock').hidden=gate;
   if(gate){$('#fab').hidden=true;$('#main').innerHTML=vSignin();if(authReady)mountGsi();return}
   renderStrip();const st=$('#strip');
-  const T0=$('#ttl');T0.innerHTML=view==='today'?'<button class="mbtn" data-v="cal">'+esc(pd(day).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+' <span aria-hidden="true">›</span></button>':view==='cal'?calTitle():'Gym Buddy';
-  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===view?'page':'false');
+  const T0=$('#ttl');T0.innerHTML=view==='today'||view==='cal'?'<span class="seg" role="group" aria-label="Zoom"><button data-v="today" aria-pressed="'+(view==='today')+'">Day</button><button data-v="cal" aria-pressed="'+(view==='cal')+'">Month</button></span>':view==='work'?'Workouts':'Settings';
+  const tab=view==='cal'?'plan':view==='today'?'plan':view;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',(b.dataset.tab||b.dataset.v)===tab?'page':'false');
   const act=document.activeElement;if(view==='settings'&&act&&act.matches('input[type=text]'))return;
   st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();
 }
