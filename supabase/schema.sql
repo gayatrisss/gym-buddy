@@ -29,3 +29,7 @@ create policy "Own settings" on public.settings
   for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
+
+-- Newer Supabase projects don't grant table access to signed-in users automatically.
+grant select, insert, update, delete on public.sessions to authenticated;
+grant select, insert, update, delete on public.settings to authenticated;
