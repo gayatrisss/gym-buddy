@@ -3,7 +3,7 @@
 // keeps each person's data private. Leave url and key empty to run without accounts,
 // with data stored on the device only.
 window.GB_CONFIG = {
-  url: '',
+  url: 'https://fnufhzkbripqahljfcwz.supabase.co',
   key: '',
-  googleClientId: ''
+  googleClientId: '571786808988-jkcvsiv8smj1jc33neu7b1vt6j1saja6.apps.googleusercontent.com'
 };
