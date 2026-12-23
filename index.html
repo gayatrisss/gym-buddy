@@ -153,15 +153,13 @@ const dow=s=>pd(s).getDay();
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmt=s=>pd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 const TODAY=ds(new Date());
-const prevFri=s=>add(s,-((dow(s)+2)%7));
-const nextFri=s=>add(s,((5-dow(s)+7)%7)||7);
 const ago=n=>n===0?'today':n===1?'yesterday':n===-1?'tomorrow':n>0?n+' days ago':'in '+(-n)+' days';
 const WEEKS=4;
 
-const DEF={days:[2,4],workouts:['Squat strength','Hinge strength','Vertical press','Single leg strength','Pull strength'],trainer:'Kaci',anchor:null};
+const DEF={days:[2,4],workouts:['Squat strength','Hinge strength','Vertical press','Single leg strength','Pull strength'],trainer:'Kaci',perWeek:3};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const norm=c=>{const o=Object.assign(clone(DEF),c||{});o.workouts=o.workouts.map((w,i)=>!w||/^Workout \d$/.test(w)?DEF.workouts[i]:w);if(o.trainer==='Casey')o.trainer='Kaci';return o};
-let user=null,wsel=null,cfg=clone(DEF),sessions={},db=null,UID=null,seed={"label":"Sessions with Kaci and solo sessions from Oct 30 to Dec 9.","anchor":{"d":"2026-12-11","w":2},"sessions":[{"d":"2026-10-30","w":1,"k":"casey"},{"d":"2026-11-06","w":2,"k":"casey"},{"d":"2026-11-10","w":2,"k":"solo"},{"d":"2026-11-12","w":1,"k":"solo"},{"d":"2026-11-13","w":3,"k":"casey"},{"d":"2026-11-16","w":2,"k":"solo"},{"d":"2026-11-19","w":3,"k":"solo"},{"d":"2026-11-20","w":4,"k":"casey"},{"d":"2026-11-22","w":1,"k":"solo"},{"d":"2026-11-25","w":5,"k":"casey"},{"d":"2026-11-28","w":2,"k":"solo"},{"d":"2026-12-01","w":4,"k":"solo"},{"d":"2026-12-03","w":5,"k":"solo"},{"d":"2026-12-04","w":1,"k":"casey"},{"d":"2026-12-06","w":3,"k":"solo"},{"d":"2026-12-09","w":4,"k":"solo"}]},resetAsk=false,restoreOpen=false;
+let user=null,wsel=null,cfg=clone(DEF),sessions={},db=null,UID=null,seed={"label":"Sessions with Kaci and solo sessions from Oct 30 to Dec 9.","sessions":[{"d":"2026-10-30","w":1,"k":"casey"},{"d":"2026-11-06","w":2,"k":"casey"},{"d":"2026-11-10","w":2,"k":"solo"},{"d":"2026-11-12","w":1,"k":"solo"},{"d":"2026-11-13","w":3,"k":"casey"},{"d":"2026-11-16","w":2,"k":"solo"},{"d":"2026-11-19","w":3,"k":"solo"},{"d":"2026-11-20","w":4,"k":"casey"},{"d":"2026-11-22","w":1,"k":"solo"},{"d":"2026-11-25","w":5,"k":"casey"},{"d":"2026-11-28","w":2,"k":"solo"},{"d":"2026-12-01","w":4,"k":"solo"},{"d":"2026-12-03","w":5,"k":"solo"},{"d":"2026-12-04","w":1,"k":"casey"},{"d":"2026-12-06","w":3,"k":"solo"},{"d":"2026-12-09","w":4,"k":"solo"}]},resetAsk=false,restoreOpen=false;
 const ls={get(k,d){try{const v=localStorage.getItem('rot.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rot.'+k,JSON.stringify(v))}catch(e){}}};
 const me='me';let day=TODAY,view=ls.get('view2','today'),month=TODAY.slice(0,7),horizon=add(TODAY,35);
 if(!['today','cal','work','settings'].includes(view))view='today';
@@ -172,37 +170,47 @@ const mine=()=>Object.values(sessions);
 const on=(p,d)=>mine().filter(s=>s.d===d);
 const real=s=>s.s==='done'||(s.s==='plan'&&s.d>=TODAY);
 
-/* Friday rotation: anchored on the latest logged trainer session (anyone), else the setup answer; one step per week. */
-function fridayW(f,p){
-  const own=on(p,f).find(s=>s.k==='casey');if(own)return{w:own.w,logged:true};
-  const refs=mine().filter(s=>s.k==='casey').map(s=>({d:s.d,w:s.w}));
-  if(cfg.anchor)refs.push(cfg.anchor);
-  if(!refs.length)return null;
-  const before=refs.filter(r=>r.d<=f).sort((a,b)=>a.d<b.d?1:-1)[0];
-  const r=before||refs.sort((a,b)=>a.d<b.d?-1:1)[0];
-  const wk=Math.round(diff(r.d,f)/7);
-  return{w:((r.w-1+wk)%5+5)%5+1,logged:false};
-}
-const wkCasey=f=>mine().find(s=>s.k==='casey'&&s.d<=f&&s.d>add(f,-7));
-/* Every occurrence of each workout for a person: done + upcoming plans + Friday rotation. */
+/* Every occurrence of each workout for a person: done + upcoming plans. */
 function base(p){
   const occ=[];
   for(const s of mine(p))if(s.k!=='skip'&&real(s))occ.push({d:s.d,w:s.w,k:s.k});
-  let f=prevFri(add(TODAY,-42));
-  const end=add(horizon,21);
-  for(;f<=end;f=add(f,7))if(f>=prevFri(TODAY)&&!wkCasey(f)){const x=fridayW(f,p);if(x)occ.push({d:f,w:x.w,k:'casey',exp:true})}
   return occ;
 }
-/* Score: the more days between this and the nearest same workout (either side), the better. */
-function score(occ,d,w){
+/* Muscles each workout trains: 1 = a main target, .5 = also worked. Abs are in nearly every workout, so they don't affect spacing. */
+const MUS=[
+ {quads:1,chest:1,back:.5,glutes:.5},
+ {hamstrings:1,glutes:1,back:.5,shoulders:.5},
+ {shoulders:1,chest:.5},
+ {glutes:1,quads:.5,hamstrings:.5,back:.5},
+ {back:1,hamstrings:1,glutes:.5,quads:.5,chest:.5,shoulders:.5}];
+const mains=w=>Object.keys(MUS[w-1]).filter(m=>MUS[w-1][m]===1),also=w=>Object.keys(MUS[w-1]).filter(m=>MUS[w-1][m]<1);
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const overlap=(a,b)=>Object.keys(MUS[a-1]).reduce((n,m)=>n+MUS[a-1][m]*(MUS[b-1][m]||0),0);
+/* How much sharing muscles counts against a workout, by days apart. Beyond three days they have recovered. */
+const TIRED={1:3,2:1.5,3:.75};
+/* Nearest same workout on either side of a day. */
+function nearest(occ,d,w){
   let past=null,fut=null;
   for(const o of occ){if(o.w!==w||o.d===d)continue;const g=diff(o.d,d);
     if(g>0&&(past==null||g<past.g))past={g,o};if(g<0&&(fut==null||-g<fut.g))fut={g:-g,o}}
-  const gap=Math.min(past?past.g:30,fut?fut.g:30);
-  return{w,gap,past,fut,sc:Math.min(gap,21)*10+Math.min(past?past.g:30,30)};
+  return{w,gap:Math.min(past?past.g:30,fut?fut.g:30),past,fut};
 }
-const lab=(x,pre)=>x.o.k==='casey'?pre+' with '+T()+' '+(x.g<7?ago(pre==='Next'?-x.g:x.g):fmt(x.o.d)):pre==='Next'?(x.o.k==='auto'?'Suggested ':'Planned ')+ago(-x.g):'Done '+ago(x.g);
-function why(r){const a=[];if(r.past)a.push(lab(r.past,'Last'));if(r.fut)a.push(lab(r.fut,'Next'));return a.length?a.join('. ')+'.':'Not done recently.'}
+/* Score: days since (or until) the same workout, less a penalty for muscles trained in the days around it. */
+function score(occ,d,w){
+  const r=nearest(occ,d,w);let pen=0;const near={},soon={};
+  for(const o of occ){if(o.d===d)continue;const g=diff(o.d,d),n=Math.abs(g);
+    pen+=(TIRED[n]||0)*overlap(w,o.w);
+    for(const m of mains(w))if(MUS[o.w-1][m]){if(g>0)near[m]=Math.min(near[m]||99,g);else if(n<=2)soon[m]=Math.min(soon[m]||99,n)}}
+  r.rest=Math.min(99,...Object.values(near));r.tired=mains(w).filter(m=>near[m]===r.rest);
+  r.next=Math.min(99,...Object.values(soon));r.nextM=mains(w).filter(m=>soon[m]===r.next);
+  r.close=r.gap<4||r.rest<2||r.next<2;r.sc=Math.min(r.gap,21)-pen;return r;
+}
+const dayN=n=>n===1?'the day before':n+' days before';
+function why(r,d){const a=[r.past?'Last done '+(d===TODAY&&r.past.g<7?ago(r.past.g):r.past.g<7?dayN(r.past.g):fmt(r.past.o.d)):'Not done recently'];
+  if(r.rest<=7)a.push(cap(and(r.tired))+' last worked '+(d===TODAY?ago(r.rest):dayN(r.rest)));
+  if(r.next<99)a.push(cap(and(r.nextM))+' again '+(r.next===1?'the day after':r.next+' days after'));
+  return a.join('. ')+'.'}
 function rankWith(occ,d){return[1,2,3,4,5].map(w=>score(occ,d,w)).sort((a,b)=>b.sc-a.sc||a.w-b.w)}
 
 /* Build the forward plan: walk day by day, filling gym days with the best-spaced workout. */
@@ -211,20 +219,22 @@ function plan(p){
   const key=p+horizon;if(cache&&cache[key])return cache[key];
   const occ=base(p),out={};
   let d0=add(TODAY,-14);for(const s of mine())if(s.d<d0)d0=s.d;
-  const wk=d=>dow(d)===5?d:nextFri(d),cnt={};for(const s of mine())if(s.k==='solo'&&real(s))cnt[wk(s.d)]=(cnt[wk(s.d)]||0)+1;
-  for(let d=d0;d<=horizon;d=add(d,1)){const ss=on(p,d),isFri=dow(d)===5;
+  const wk=d=>add(d,6-dow(d)),max=cfg.perWeek,cnt={};
+  /* Leave a rest day after a session when enough usual gym days are left this week. */
+  const busy=d=>occ.some(o=>o.d===d);
+  const canWait=d=>{if(!(busy(add(d,-1))||busy(add(d,1))))return false;let left=0;for(let x=add(d,1);x<=wk(d);x=add(x,1))if(cfg.days.includes(dow(x))&&!on(p,x).length)left++;return left>=max-(cnt[wk(d)]||0)};
+  for(const s of mine())if(s.k!=='skip'&&real(s))cnt[wk(s.d)]=(cnt[wk(s.d)]||0)+1;
+  for(let d=d0;d<=horizon;d=add(d,1)){const ss=on(p,d);
     const c=ss.find(s=>s.k==='casey'),so=ss.find(s=>s.k==='solo'),sk=ss.find(s=>s.k==='skip');
-    if(c&&!isFri)out[d]={t:'casey',w:c.w,s:c.s,id:c.id};
-    if(isFri&&(c||d>=prevFri(TODAY))){const wc=wkCasey(d);if(!wc||wc.d===d){const x=fridayW(d,p);if(x)out[d]={t:'casey',w:x.w,s:c&&c.s,id:c&&c.id}}}
+    if(c)out[d]={t:'casey',w:c.w,s:c.s,id:c.id};
     if(so&&(so.s==='done'||d>=TODAY))out[d]={t:so.s==='done'?'done':'plan',w:so.w,id:so.id,ses:so,t0:out[d]};
     else if(so&&so.s==='plan')out[d]={t:'missed',w:so.w,id:so.id,ses:so,t0:out[d]};
     else if(sk)out[d]=Object.assign({},out[d],{skip:sk.id});
-    else if(!isFri&&!c&&d>=TODAY&&cfg.days.includes(dow(d))&&(cnt[wk(d)]||0)<2){cnt[wk(d)]=(cnt[wk(d)]||0)+1;const r=rankWith(occ,d)[0];out[d]={t:'auto',w:r.w,r};occ.push({d,w:r.w,k:'auto'})}
+    else if(!c&&d>=TODAY&&cfg.days.includes(dow(d))&&(cnt[wk(d)]||0)<max&&!canWait(d)){cnt[wk(d)]=(cnt[wk(d)]||0)+1;const r=rankWith(occ,d)[0];out[d]={t:'auto',w:r.w,r};occ.push({d,w:r.w,k:'auto'})}
   }
   out._occ=occ;(cache=cache||{})[key]=out;return out;
 }
 const occFor=(p,d)=>plan(p)._occ.filter(o=>o.d!==d);
-const soloCount=(p,d)=>{const s=add(prevFri(d),1),e=add(nextFri(d),-1);return mine(p).filter(x=>x.k==='solo'&&x.s==='done'&&x.d>=s&&x.d<=e).length};
 
 /* ---------- storage ---------- */
 function saveLocal(){cache=null;ls.set(user?'u.'+user.id:'local2',{cfg,sessions})}
@@ -259,48 +269,38 @@ function tile(w,d,status){
 
 /* ---------- views ---------- */
 const wtog=(attr,extra,sel)=>'<div class="tog w">'+[1,2,3,4,5].map(w=>'<button class="'+WC(w).trim()+'" '+attr+'="'+w+'"'+extra+' aria-pressed="'+(sel===w)+'" aria-label="'+esc(W(w))+'">'+w+'</button>').join('')+'</div>';
-/* Onboarding, shown full screen after sign-in until a Friday rotation exists. */
+/* Onboarding, shown full screen after sign-in until it has been finished once. */
 let onb=null,remoteDone=false;
 const onbOn=()=>onb!==null||needSetup();
+const dayTog=()=>'<div class="tog days">'+[1,2,3,4,5,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>';
+const perTog=()=>'<div class="tog">'+[1,2,3,4,5].map(n=>'<button data-per="'+n+'" aria-pressed="'+(cfg.perWeek===n)+'" aria-label="'+n+' a week">'+n+'</button>').join('')+'</div>';
 function vOnb(){
   const logo='<div class="logo" aria-hidden="true">'+[1,2,3,4,5].map(w=>'<i class="'+WC(w).trim()+'"></i>').join('')+'</div>';
-  const daysQ=(c)=>'<h2 class="'+c+'">Which days do you usually go on your own?</h2><p class="mut">Gym Buddy suggests a workout for up to two of these a week.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div>';
-  if(onb==='days')return '<section class="onb">'+logo+daysQ('')+'<div class="btns"><button class="b p" data-onbdone="1">Start planning</button></div></section>';
-  if(onb==='fresh'){const f=dow(TODAY)===5?TODAY:nextFri(TODAY);
-    return '<section class="onb"><button class="lnk back" data-onb="start">Back</button><h2>Which workout is '+esc(fmt(f))+' with '+esc(T())+'?</h2><p class="mut">'+esc(T())+' goes through Workouts 1 to 5 in order, one each Friday. Pick the one you\u2019re on and the rest follows.</p>'+wtog('data-anchor',' data-ad="'+f+'"',cfg.anchor&&cfg.anchor.w)+
-    daysQ('q2')+
-    '<div class="btns"><button class="b p" data-onbdone="1"'+(cfg.anchor?'':' disabled')+'>Start planning</button></div></section>'}
+  if(onb==='days'||onb==='fresh')return '<section class="onb">'+(onb==='fresh'?'<button class="lnk back" data-onb="start">Back</button>':logo)+'<h2>Which days can you usually go?</h2><p class="mut">Gym Buddy picks a workout for these days and leaves rest days between them when it can.</p>'+dayTog()+
+    '<h2 class="q2">How many times a week?</h2>'+perTog()+
+    '<div class="btns"><button class="b p" data-onbdone="1"'+(cfg.days.length?'':' disabled')+'>Start planning</button></div></section>';
   const n=seed&&seed.sessions?seed.sessions.length:0;
-  return '<section class="onb">'+logo+'<h2 class="big">Welcome to Gym Buddy</h2><p class="mut">It plans which of your five workouts to do on each gym day, around your Fridays with '+esc(T())+', and keeps track of what you\u2019ve done.</p><div class="opts">'+
+  return '<section class="onb">'+logo+'<h2 class="big">Welcome to Gym Buddy</h2><p class="mut">It plans which of your five workouts to do on each gym day, spacing out muscle groups so each gets time to rest, and keeps track of what you\u2019ve done.</p><div class="opts">'+
     (n?'<button class="opt pick" data-seed="1"><div><strong>Start with our history</strong><small>'+n+' sessions with '+esc(T())+' and solo, Oct 30 to Dec 9. You can change anything after.</small></div><em aria-hidden="true">›</em></button>':'')+
-    '<button class="opt pick" data-onb="fresh"><div><strong>Start fresh</strong><small>Pick where you are in '+esc(T())+'\u2019s rotation and the days you like to go.</small></div><em aria-hidden="true">›</em></button></div></section>';
+    '<button class="opt pick" data-onb="fresh"><div><strong>Start fresh</strong><small>Just pick the days you like to go.</small></div><em aria-hidden="true">›</em></button></div></section>';
 }
-function setup(){
-  const f=dow(TODAY)===5?TODAY:nextFri(TODAY);
-  let h='<section><h2>Which workout is '+esc(fmt(f))+' with '+esc(T())+'?</h2><p class="mut">The Friday rotation steps forward one workout each week from here.</p>'+wtog('data-anchor',' data-ad="'+f+'"',0)+'</section>';
-  if(seed&&seed.sessions&&seed.sessions.length)h+='<section><h2>Or start from the shared history</h2><p class="mut">'+esc(seed.label||'')+' After that, everything you log is yours alone.</p><div class="btns"><button class="b p" data-seed="1">Copy '+seed.sessions.length+' past sessions</button></div></section>';
-  return h;
-}
-const needSetup=()=>!cfg.anchor&&!Object.values(sessions).some(s=>s.k==='casey');
+/* Accounts from before cfg.ready existed have an anchor (the old Friday setup) or a trainer session. */
+const needSetup=()=>!cfg.ready&&!cfg.anchor&&!Object.values(sessions).some(s=>s.k==='casey');
 /* The app's own pick for a day: ignores what you chose that day and later suggestions that depend on it. */
 function recRank(d){const occ=base(me).filter(o=>o.d!==d).concat(plan(me)._occ.filter(o=>o.k==='auto'&&o.d<d));return rankWith(occ,d)}
 /* State of one day: what it shows and which actions the floating bar offers. */
 function dayState(d){
-  const isFri=dow(d)===5,P=plan(me),e=P[d]||{},past=d<TODAY;
-  if(e.t==='casey'&&!e.skip||(isFri&&!e.w&&!e.skip&&d>=prevFri(TODAY))){
-    const fw=e.t==='casey'?{w:e.w}:fridayW(d,me),w=fw?fw.w:1,c=on(me,d).find(s=>s.k==='casey');
-    return{w,k:true,status:c?'Done with '+T():'With '+T(),why:c?'Logged.':'Next in '+T()+'’s rotation.',
-      acts:c?[['Delete session',' data-del="'+c.id+'"']]:[...(d<=TODAY?[['Log Workout '+w,' data-logfri="'+w+'"','p']]:[]),...(d>=TODAY?[['Skip',' data-skip="1"']]:[])]};
-  }
+  const P=plan(me),e=P[d]||{},past=d<TODAY;
+  if(e.t==='casey'&&!e.skip)return{w:e.w,k:true,status:'Done with '+T(),why:'Logged.',acts:[['Delete session',' data-del="'+e.id+'"']]};
   const rk=recRank(d),rec=rk[0].w,pick=e.w?e.w:rec,r=rk.find(x=>x.w===pick);
-  const o={w:pick,why:pick===rec?why(r):'You picked this over Workout '+rec+'. '+why(r),rk,rec};
+  const o={w:pick,why:pick===rec?why(r,d):'You picked this over Workout '+rec+' ('+W(rec)+'). '+why(r,d),rk,rec};
   if(e.t==='done')return Object.assign(o,{status:'Done',why:'Logged.',acts:[['Delete session',' data-del="'+e.id+'"']]});
   if(e.t==='plan')return Object.assign(o,{status:'Planned',acts:[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Skip',' data-skipid="'+e.id+'"']]});
   if(e.t==='missed')return Object.assign(o,{status:'Not logged',acts:[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Didn’t go',' data-del="'+e.id+'"']]});
   if(e.t==='auto')return Object.assign(o,{status:'Suggested',acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Skip',' data-skip="1"']]});
   if(e.skip)return{w:0,status:'Rest day',acts:[['Make it a gym day',' data-del="'+e.skip+'"']],rk};
   if(past)return{w:0,status:'No session',rk,acts:pickFor===d?[]:[['Log a workout',' data-pickopen="1"','p']],alt:pick};
-  return Object.assign(o,{status:'Optional',why:'Not one of your usual gym days. If you go, this is the best fit. '+why(r),acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Plan it',' data-log="'+pick+'" data-st="plan"']]});
+  return Object.assign(o,{status:'Optional',why:(cfg.days.includes(dow(d))?'A rest day, to space out your week.':'Not one of your usual gym days.')+' If you go, this is the best fit. '+why(r,d),acts:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Plan it',' data-log="'+pick+'" data-st="plan"']]});
 }
 function fab(){
   const f=$('#fab');
@@ -313,7 +313,7 @@ function greet(st){
   const n=user&&user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name)||'',first=n.split(' ')[0];
   const wn=w=>'Workout '+w+', '+W(w);
   let line;
-  if(st.k)line=st.status.startsWith('Done')?'Done: '+wn(st.w)+' with '+T()+'.':'Today is '+wn(st.w)+' with '+T()+'.';
+  if(st.k)line='Done today: '+wn(st.w)+' with '+T()+'.';
   else if(st.status==='Done')line='Done today: '+wn(st.w)+'.';
   else if(st.status==='Planned')line='You planned '+wn(st.w)+' for today.';
   else if(st.status==='Suggested')line='Today is one of your usual gym days. Do '+wn(st.w)+'.';
@@ -322,24 +322,22 @@ function greet(st){
   return '<div class="hello"><h2>Welcome back'+(first?', '+esc(first):'')+'.</h2><p>'+esc(line)+'</p>'+'</div><section>'+tile(st.w,TODAY,st.status)+'</section>';
 }
 function vToday(){
-  if(needSetup())return setup();
   const d=day,st=dayState(d);
   if(d===TODAY)return greet(st)+tail(st,d);
   let h='<div class="dhead"><h2>'+esc(pd(d).toLocaleDateString(undefined,{weekday:'long'}))+'<span>'+esc(pd(d).toLocaleDateString(undefined,{month:'long',day:'numeric'}))+'</span></h2>'+'<em>'+esc(st.status)+'</em></div><section>'+tile(st.w,d,st.status)+(st.why&&st.w?'<p class="why">'+esc(st.why)+'</p>':'')+'</section>';
   return h+tail(st,d);
 }
 function tail(st,d){let h='';
-  if(st.k){h+='<section><h2>Did a different one?</h2><p class="mut">Pick what you actually did with '+esc(T())+', and the rotation follows it.</p>'+wtog('data-setfri','',st.w)+'</section>';return h}
+  if(st.k){h+='<section><h2>Did a different one?</h2><p class="mut">Pick what you actually did with '+esc(T())+'.</p>'+wtog('data-setfri','',st.w)+'</section>';return h}
   if(st.alt&&pickFor===d)h+='<section><h2>Which one did you do?</h2><div class="opts">'+[1,2,3,4,5].map(w=>'<button class="opt'+WC(w)+'" data-log="'+w+'" data-st="done"><span class="sq">'+w+'</span><div><strong>Workout '+w+', '+esc(W(w))+'</strong></div></button>').join('')+'</div></section>';
   if(!st.rk||!st.w)return h;
   const rec=st.rk[0].w,cur=(plan(me)[d]||{}).w;
-  h+='<section><h2>Why Workout '+rec+'</h2><p class="mut">The best pick is the workout with the most days between it and its nearest repeat, before or after, counting sessions with '+esc(T())+'. Tap another to plan it instead.</p><div class="opts">'+st.rk.map((x,i)=>{const tag=i===0?'<em>Best pick</em>':x.w===cur?'<em>Planned</em>':x.gap<4?'<em class="mut">Too close</em>':'';
-    return '<button class="opt'+WC(x.w)+(x.gap<4&&x.w!==cur?' no':'')+'" data-swap="'+x.w+'" aria-label="Plan '+esc(W(x.w))+'"><span class="sq">'+x.w+'</span><div><strong>'+esc(W(x.w))+'</strong><small>'+esc(why(x))+'</small></div>'+tag+'</button>'}).join('')+'</div></section>';
+  h+='<section><h2>Why Workout '+rec+'</h2><p class="mut">The best pick has rested muscles and hasn\u2019t been done in a while. Tap another to plan it instead.</p><div class="opts">'+st.rk.map((x,i)=>{const tag=i===0?'<em>Best pick</em>':x.w===cur?'<em>Planned</em>':x.close?'<em class="mut">Too soon</em>':'';
+    return '<button class="opt'+WC(x.w)+(x.close&&i&&x.w!==cur?' no':'')+'" data-swap="'+x.w+'" aria-label="Plan '+esc(W(x.w))+'"><span class="sq">'+x.w+'</span><div><strong>'+esc(W(x.w))+'</strong><small>'+esc(why(x,d))+'</small></div>'+tag+'</button>'}).join('')+'</div></section>';
   return h;
 }
 function calTitle(){const[y,m]=month.split('-').map(Number);return '<span class="mt">'+esc(new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long'}))+' <span>'+y+'</span></span><span class="mnav"><button class="arw" data-mon="-1" aria-label="Previous month">‹</button><button class="arw" data-mon="1" aria-label="Next month">›</button></span>'}
 function vCal(){
-  if(needSetup())return setup();
   const[y,m]=month.split('-').map(Number),f=new Date(y,m-1,1),l=new Date(y,m,0);
   const start=add(ds(f),-f.getDay()),end=add(ds(l),6-l.getDay());
   if(end>horizon)horizon=end;
@@ -352,9 +350,9 @@ function vCal(){
     cells+='<button class="cd'+(inM?'':' out')+(d===TODAY?' now':'')+(d===day?' sel':'')+'" data-pick="'+d+'" aria-label="'+esc(fmt(d))+(has?', '+esc(W(e.w))+(done?', done':', planned'):'')+'"><span class="dn">'+pd(d).getDate()+'</span>'+(has?'<span class="chip'+WC(e.w)+(done?(e.t==='casey'?' k':''):e.t==='missed'?' pl x':' pl')+'"><b>'+e.w+'</b><span class="t">'+esc(SH(e.w))+'</span></span>':'')+'</button>';
   }
   let h='<section class="calsec"><div class="mhead">'+calTitle()+'</div>';
-  h+='<div class="grid">'+['S','M','T','W','T','F','S'].map((x,i)=>'<span class="wd">'+x+(i===5?'<small>'+esc(T())+'</small>':'<small>&nbsp;</small>')+'</span>').join('')+cells+'</div>';
-  h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span><span><i class="sw w2 k"></i>With '+esc(T())+'</span></div>';
-  if(month<=TODAY.slice(0,7))h+='<p class="note">'+nk+' with '+esc(T())+' and '+ns+' solo this month.</p>';
+  h+='<div class="grid">'+['S','M','T','W','T','F','S'].map(x=>'<span class="wd">'+x+'</span>').join('')+cells+'</div>';
+  h+='<div class="legend"><span><i class="sw w2"></i>Done</span><span><i class="sw w2 pl"></i>Planned</span>'+(nk?'<span><i class="sw w2 k"></i>With '+esc(T())+'</span>':'')+'</div>';
+  if(month<=TODAY.slice(0,7))h+='<p class="note">'+(nk?nk+' with '+esc(T())+' and '+ns+' solo this month.':ns+(ns===1?' session':' sessions')+' this month.')+'</p>';
   h+='</section>';
   const up=[];for(let d=add(TODAY,1);d<=add(TODAY,35)&&up.length<5;d=add(d,1)){const e=P[d];if(e&&e.w&&!e.skip&&e.t!=='done')up.push([d,e])}
   if(up.length)h+='<section><h2>Coming up</h2><div class="opts">'+up.map(([d,e])=>'<button class="opt'+WC(e.w)+(e.t==='auto'?' sug':'')+'" data-pick="'+d+'"><span class="sq">'+e.w+'</span><div><strong>Workout '+e.w+', '+esc(W(e.w))+'</strong><small>'+esc(fmt(d))+(e.t==='casey'?', with '+esc(T()):e.t==='auto'?', suggested':', planned')+'</small></div></button>').join('')+'</div></section>';
@@ -368,13 +366,11 @@ const WORK=[
  [['Warm-up','TKEs, lateral band walks, single-leg sit-to-stand'],['Circuit','Hamstring curls, sit-ups on a ball, single-leg hip thrusts'],['Main lift','Barbell hip thrust'],['Finish','Bulgarian split squats, lat pulldowns, accessories']],
  [['Warm-up','Suitcase carries, clamshells, back extensions'],['Superset','Medicine ball slams, trap bar deadlift'],['Superset','Chin-ups, push-ups'],['Finish','Glute bridges, banded walks, dumbbell raises']]];
 function vWorkouts(){
-  return '<section class="works">'+[1,2,3,4,5].map(w=>'<article class="wk'+WC(w)+'"><div class="wkh"><small>Workout '+w+'</small><h2>'+esc(W(w))+'</h2></div><dl>'+WORK[w-1].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></article>').join('')+'</section>';
+  return '<section class="works">'+[1,2,3,4,5].map(w=>'<article class="wk'+WC(w)+'"><div class="wkh"><small>Workout '+w+'</small><h2>'+esc(W(w))+'</h2></div><dl>'+WORK[w-1].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'<dt>Muscles</dt><dd>'+esc(cap(and(mains(w)))+(also(w).length?', plus some '+and(also(w)):''))+'</dd></dl></article>').join('')+'</section>';
 }
 function vSettings(){
-  const f=dow(TODAY)===5?TODAY:nextFri(TODAY),fw=fridayW(f,me);
-  return '<section><h2>Usual gym days</h2><p class="mut">The days you usually go on your own. Gym Buddy suggests a workout for up to two of them each week. You can still log or plan any day.</p><div class="tog days">'+[1,2,3,4,6,0].map(i=>'<button data-gd="'+i+'" aria-pressed="'+cfg.days.includes(i)+'">'+WD[i]+'</button>').join('')+'</div></section>'+
-  '<section><h2>Trainer</h2><label class="field"><span>Name</span><input type="text" data-tr value="'+esc(cfg.trainer)+'"></label></section>'+
-  '<section><h2>Friday rotation</h2><p class="mut">'+esc(fmt(f))+' with '+esc(T())+' is</p>'+wtog('data-anchor',' data-ad="'+f+'"',fw&&fw.w)+'<p class="note">Logged sessions always win over this. Each week moves one step, and 5 wraps back to 1.</p></section>'+
+  return '<section><h2>Usual gym days</h2><p class="mut">The days you can usually go. You can still log or plan any day.</p>'+dayTog()+'</section>'+
+  '<section><h2>Sessions a week</h2><p class="mut">Gym Buddy suggests up to this many, with rest days between them when your gym days allow.</p>'+perTog()+'</section>'+
   (user?'<section><h2>Account</h2><p class="mut">Signed in as '+esc(user.email||'you')+'. Your plan and history sync to any phone where you sign in.</p><div class="btns"><button class="b" data-signout="1">Sign out</button></div></section>':'');
 }
 function renderStrip(dir){
@@ -431,10 +427,9 @@ document.addEventListener('click',e=>{
   else if(D.today!=null){day=TODAY;wsel=null;month=TODAY.slice(0,7);render();scrollToDay();toTop()}
   else if(D.day){day=D.day;wsel=null;view='today';ls.set('view2',view);render();scrollToDay();toTop()}
   else if(D.v){view=D.v;ls.set('view2',view);render();scrollToDay();toTop()}
-  else if(D.onb){onb=D.onb==='start'?null:D.onb;if(onb==='fresh'&&cfg.anchor==null){cfg.days=[];putCfg()}else render();toTop()}
-  else if(D.onbdone){onb=null;view='today';day=TODAY;render();toTop()}
-  else if(D.seed){if(!seed)return;onb='days';view='today';day=TODAY;cfg.days=[];cfg.anchor=seed.anchor||null;putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
-  else if(D.anchor){cfg.anchor={d:D.ad,w:+D.anchor};putCfg()}
+  else if(D.onb){onb=D.onb==='start'?null:D.onb;if(onb==='fresh'){cfg.days=[];putCfg()}else render();toTop()}
+  else if(D.onbdone){onb=null;view='today';day=TODAY;cfg.ready=true;putCfg();toTop()}
+  else if(D.seed){if(!seed)return;onb='days';view='today';day=TODAY;cfg.days=[];putCfg();putMany(seed.sessions.map(x=>({id:'s'+x.d+x.k,p:'me',d:String(x.d),w:+x.w,k:x.k==='casey'?'casey':'solo',s:'done',t:Date.now()})));toast('History copied')}
   else if(D.pickopen){pickFor=day;render();requestAnimationFrame(()=>{const x=document.querySelector('.opts');if(x)x.scrollIntoView({behavior:'smooth',block:'center'})})}
   else if(D.log){pickFor=null;log(me,day,+D.log,'solo',D.st);toast((D.st==='done'?'Logged ':'Planned ')+D.log+' '+W(+D.log))}
   else if(D.done){putSession(Object.assign({},sessions[D.done],{s:'done',t:Date.now()}));toast('Logged')}
@@ -442,12 +437,12 @@ document.addEventListener('click',e=>{
   else if(D.skip){putSession(mk(me,day,0,'skip','done'));toast('Rest day. The plan shifted.')}
   else if(D.skipid){const old=sessions[D.skipid];delSession(D.skipid,true);putSession(mk(me,day,0,'skip','done'));toast('Rest day. The plan shifted.',()=>{const sk=on(me,old.d).find(s=>s.k==='skip');if(sk)delSession(sk.id,true);putSession(old)})}
   else if(D.lock){const list=JSON.parse(D.lock).map(([d,w])=>mk(me,d,w,'solo','plan'));putMany(list);toast('Planned '+list.length+' session'+(list.length>1?'s':''))}
+  else if(D.per){cfg.perWeek=+D.per;putCfg()}
   else if(D.gd){const p=cfg,i=+D.gd;p.days=p.days.includes(i)?p.days.filter(x=>x!==i):[...p.days,i].sort();putCfg()}
-  else if(D.logfri){log(me,day,+D.logfri,'casey','done');toast('Logged '+D.logfri+' '+W(+D.logfri))}
-  else if(D.setfri){const w=+D.setfri,ex=on(me,day).find(s=>s.k==='casey');if(ex)putSession(Object.assign({},ex,{w}));else{cfg.anchor={d:day,w};putCfg()}}
+  else if(D.setfri){const w=+D.setfri,ex=on(me,day).find(s=>s.k==='casey');if(ex)putSession(Object.assign({},ex,{w}))}
 });
 document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
-  if(D.wn!=null){cfg.workouts[+D.wn]=t.value.slice(0,40)}else if(D.tr!=null){cfg.trainer=t.value.slice(0,24)}else return;
+  if(D.wn!=null){cfg.workouts[+D.wn]=t.value.slice(0,40)}else return;
   putCfg()});
 document.addEventListener('focusout',e=>{if(e.target.matches('input[type=text]'))setTimeout(render,0)});
 

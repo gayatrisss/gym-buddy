@@ -2,10 +2,10 @@
 
 A small web app that plans which of five trainer workouts to do on each gym day, and logs what you did.
 
-- Friday sessions with the trainer rotate 1 to 5, one step per week.
-- On your own gym days (up to two a week) it suggests the workout that sits furthest from its nearest repeat, before or after, counting trainer sessions.
+- On your usual gym days it suggests the workout you have gone longest without, less a penalty for muscles trained in the three days around it. The muscle map is `MUS` in `index.html`.
+- It suggests up to the number of sessions a week you choose, with rest days between them when your gym days allow.
+- Past sessions with the trainer stay in the history and count toward spacing.
 - Sign in with Google (through Supabase) to keep your plan and history in your account and sync between phones. Without a Supabase project configured, it runs with data on the device only.
-- Settings has Copy backup and Restore.
 
 ## Run it
 
