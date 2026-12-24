@@ -579,9 +579,43 @@ function trackClick(t){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush);
 
+/* ---------- past workouts from a link: #add=<base64url JSON> ----------
+   {s:[{d, w, x:{exercise:[[weight or null, reps or seconds],...]}, b?}]}. b is a block list in the program.js shape, for a session that differed from the plan.
+   The data sits after the #, so it is never sent to the web server. Nothing is added until the person confirms. */
+let incoming=null,asked=false;
+function readImport(text){
+  const m=/(?:#add=|^)([\w-]{20,})\s*$/.exec(String(text).trim());if(!m)return null;
+  try{
+    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    const name=n=>typeof n==='string'&&n.length>0&&n.length<=60,num=v=>typeof v==='number'&&v>=0&&v<1e5?v:null,int=v=>Number.isInteger(v)&&v>=0&&v<1000;
+    const out=o.s.filter(s=>s&&/^\d{4}-\d\d-\d\d$/.test(s.d)&&s.d<=TODAY&&[1,2,3,4,5].includes(s.w)&&s.x).map(s=>{
+      const x={};for(const[n,l]of Object.entries(s.x))if(name(n)&&Array.isArray(l))x[n]={s:l.slice(0,20).map(([w,r])=>{const v={ok:true};if(has(num(w)))v.w=w;if(has(num(r)))v.r=r;return v})};
+      const b=Array.isArray(s.b)?s.b.filter(b=>int(b.sets)&&int(b.rest)&&Array.isArray(b.ex)).map(b=>({kind:String(b.kind||'').slice(0,30),sets:b.sets,rest:b.rest,ex:b.ex.filter(e=>name(e[0])&&['wr','r','s','ws','w'].includes(e[2])).map(e=>[e[0],String(e[1]).slice(0,80),e[2],int(e[3])?e[3]:0])})):null;
+      return{d:s.d,w:s.w,x,b}});
+    return out.length?out:null}catch(e){return null}
+}
+const impSets=s=>Object.values(s.x).reduce((n,x)=>n+x.s.length,0);
+function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days already in your history get these sets added to them.</p><div class="opts">'+l.map(s=>'<div class="opt'+WC(s.w)+'"><span class="sq">'+s.w+'</span><div><strong>Workout '+s.w+', '+esc(W(s.w))+'</strong><small>'+esc(fmt(s.d)+', '+impSets(s)+' sets')+'</small></div></div>').join('')+'</div><div class="btns"><button class="b p" data-imp="1">Add</button><button class="b" data-imp="0">Not now</button></div>')}
+function doImport(l){
+  putMany(l.map(i=>{
+    const sk=on(me,i.d).find(s=>s.k==='skip');if(sk)delSession(sk.id,true);
+    const ex=on(me,i.d).find(s=>s.k!=='skip'),s=ex?clone(ex):{id:uid(),p:me,d:i.d,k:'solo'};
+    s.w=i.w;s.s='done';s.t=Date.now();s.log=s.log||{v:1,x:{}};s.log.x=s.log.x||{};
+    if(i.b&&!(s.log.b&&s.log.bw===i.w)){s.log.b=i.b;s.log.bw=i.w}
+    /* Adding the same day again only fills in what's missing. */
+    for(const n in i.x)if(okSets(s.log.x[n]).length<i.x[n].s.length)s.log.x[n]=Object.assign({},s.log.x[n],i.x[n]);
+    return s}));
+  toast('Added '+l.length+' workout'+(l.length>1?'s':''));
+}
+/* A link may open before sign-in or setup is finished, so it waits on this device until it can be offered. */
+if(/^#add=/.test(location.hash)){ls.set('import',location.hash);history.replaceState(null,'',location.pathname)}
+function offerImport(){if(asked||sheet.open)return;const h=ls.get('import',null);if(!h)return;asked=true;const l=readImport(h);if(l)askImport(l);else{ls.set('import',null);toast('That link didn\u2019t work')}}
+document.addEventListener('input',e=>{if(e.target.id!=='ptxt')return;const l=readImport(e.target.value);if(l){e.target.value='';e.target.blur();askImport(l)}});
+
 function vSettings(){
   return '<section><h2>Usual gym days</h2><p class="mut">The days you can usually go. You can still log or plan any day.</p>'+dayTog()+'</section>'+
   '<section><h2>Sessions a week</h2><p class="mut">Gym Buddy suggests up to this many, with rest days between them when your gym days allow.</p>'+perTog()+'</section>'+
+  '<section><h2>Past workouts</h2><p class="mut">Paste a Gym Buddy link here to add earlier workouts and weights.</p><textarea id="ptxt" rows="2" aria-label="Paste a link" placeholder="Paste link"></textarea></section>'+
   (user?'<section><h2>Account</h2><p class="mut">Signed in as '+esc(user.email||'you')+'. Your plan and history sync to any phone where you sign in.</p><div class="btns"><button class="b" data-signout="1">Sign out</button></div></section>':'');
 }
 function renderStrip(dir){
@@ -615,12 +649,13 @@ function render(){
   const T0=$('#ttl');T0.innerHTML=view==='today'||view==='cal'?'<span class="seg" role="group" aria-label="Zoom"><button data-v="today" aria-pressed="'+(view==='today')+'">Day</button><button data-v="cal" aria-pressed="'+(view==='cal')+'">Month</button></span>':view==='track'?'<button class="bk" data-v="today"><span aria-hidden="true">‹</span>'+esc(day===TODAY?'Today':fmt(day))+'</button>':view==='work'?'Workouts':'Settings';
   const tab=['cal','today','track'].includes(view)?'plan':view;$('#nav').hidden=view==='track';drawTimer();keepAwake();for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',(b.dataset.tab||b.dataset.v)===tab?'page':'false');
   const act=document.activeElement;if(['settings','work','track'].includes(view)&&act&&act.matches('#main input[type=text]')){if(view==='track')fab();return}
-  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='track'?vTrack():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();
+  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='track'?vTrack():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();offerImport();
 }
 function scrollToDay(){return;const b=document.querySelector('.day[aria-pressed=true]')||document.querySelector('.day[data-day="'+TODAY+'"]');if(b)b.scrollIntoView({inline:'center',block:'nearest'})}
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.imp){sheet.close();ls.set('import',null);const l=incoming;incoming=null;if(D.imp==='1'&&l)doImport(l);return}
   if(D.tadd){setTimer(Object.assign({},timer,{end:timer.end+15000}));return}if(D.tstop){setTimer(null);return}
   if(view==='track'&&trackClick(t))return;
   if(D.track){view='track';render();toTop()}

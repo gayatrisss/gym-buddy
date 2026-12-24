@@ -18,11 +18,11 @@ window.GB_PROGRAM = [
       ['Angled machine leg press', '8-12', 'wr', 0],
       ['Dumbbell chest-supported row', '8-12', 'wr', 0]] },
     { kind: 'Superset', sets: 2, rest: 60, ex: [
-      ['Sit-up on ball', '15-20', 'r', 0],
+      ['Sit-up on ball', '15-20', 'wr', 0],
       ['Roman chair back extension', '15-20', 'wr', 0]] }
   ],
   [
-    { kind: 'Superset', sets: 3, rest: 0, ex: [
+    { kind: 'Superset', sets: 3, rest: 60, ex: [
       ['Dumbbell single-leg deadlift', '8 each', 'wr', 8],
       ['Banded straight-arm glute bridge hold', '30 sec', 's', 30],
       ['Large loop band face pull', '15', 'r', 15],
@@ -62,7 +62,7 @@ window.GB_PROGRAM = [
       ['Single-leg sit to stand', '5-8 each', 'wr', 0]] },
     { kind: 'Superset', sets: 3, rest: 60, ex: [
       ['Nordic hamstring curl', '5-8', 'r', 0],
-      ['Sit-up on ball', '20', 'r', 20],
+      ['Sit-up on ball', '20', 'wr', 20],
       ['Bench single-leg hip thrust', '10 each', 'wr', 10]] },
     { kind: '', sets: 5, rest: 90, ex: [
       ['Barbell hip thrust', '8-10', 'wr', 0]] },
