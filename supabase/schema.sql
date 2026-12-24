@@ -11,6 +11,9 @@ create table if not exists public.sessions (
   primary key (user_id, id)
 );
 
+-- Sets, reps and weights for a session (added Dec 2026). Safe to run on an existing project.
+alter table public.sessions add column if not exists log jsonb;
+
 create table if not exists public.settings (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
   cfg jsonb not null default '{}'::jsonb,
