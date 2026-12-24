@@ -139,7 +139,9 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 .exb{display:flex;gap:22px;margin:6px 0 0}.exb button{min-height:44px;font-size:14px;font-weight:650;color:var(--mut)}.ex .nt,.exh+.nt{width:100%;margin:8px 0 0}
 .dock:has(nav[hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}@media(max-width:360px){.fab{gap:6px}.fab .b{padding:0 4px;font-size:14px}}
 .timer{display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 0}.timer[hidden]{display:none}.timer div{flex:1;font-size:14px;font-weight:600;color:var(--mut);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.timer strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}.timer button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--sub);font-weight:700;font-size:15px}
-dialog{border:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:82dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 4px}dialog p{color:var(--mut);font-size:14px}dialog .opt{min-height:52px;padding:8px 0}dialog input[type=text]{width:100%;margin:8px 0 10px}dialog .btns{margin:0 0 12px}dialog .btns .b{flex:1 1 30%;padding:0 8px;font-size:15px;min-height:46px}
+dialog{border:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:82dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 4px}dialog p{color:var(--mut);font-size:14px}dialog .opt{min-height:52px;padding:8px 0}dialog input[type=text]{width:100%;margin:8px 0 10px}dialog .btns{margin:0 0 12px}dialog .stick{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:12px -20px calc(-20px - env(safe-area-inset-bottom));padding:10px 20px calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
+.hb{font:inherit;color:inherit;letter-spacing:inherit;text-align:left;min-height:32px;line-height:1.2}.hb::after{content:"\203A";margin-left:7px;opacity:.5}.exh .hb{margin:-5px 0}
+.best{display:flex;gap:28px;margin:18px 0 22px}.best div{font-size:14px;color:var(--mut)}.best strong{display:block;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.03em;color:var(--ink)}.trend{display:block;width:100%;height:auto;margin:0 0 6px}.trend text{font-size:13px;font-weight:600;fill:var(--mut)}.trend .v{font-weight:750;fill:var(--ink)}.hs{margin:22px 0 0}.hs strong{display:flex;justify-content:space-between;gap:12px;font-weight:700}.hs strong span{font-weight:500;color:var(--mut);white-space:nowrap}.hs small{display:block;font-size:15px;color:var(--mut);margin-top:2px}dialog .btns .b{flex:1 1 30%;padding:0 8px;font-size:15px;min-height:46px}
 .did{display:grid;gap:14px}.did strong{display:block;font-weight:700;line-height:1.25}.did small{font-size:14px;color:var(--mut)}
 .wkm{min-height:44px;margin-top:14px;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}.wkx{margin-top:12px}.wkx p{font-size:13px;font-weight:650;opacity:.75;margin:18px 0 8px}.wkx div{margin:0 0 10px;font-weight:650;line-height:1.3}.wkx small{display:block;font-size:14px;font-weight:500;opacity:.85}
 @media (prefers-reduced-motion:no-preference){.tile{animation:rise .35s cubic-bezier(.2,.9,.3,1)}@keyframes rise{from{transform:translateY(8px);opacity:0}}}
@@ -425,13 +427,41 @@ const setsAct=s=>going(s)?['Continue workout',' data-track="1"','p']:[tracked(s)
 /* Most recent earlier session where this exercise was logged, in any workout that had it. */
 function lastTime(n,d,id){let b=null;for(const s of mine())if(s.id!==id&&s.s==='done'&&s.d<=d&&(!b||s.d>b.d)&&tracked(s).some(e=>e.n===n))b=s;return b?{d:b.d,s:okSets(b.log.x[n]),n:b.log.x[n].n}:null}
 const has=v=>v!=null;
+/* An exercise's note carries forward until it is changed or cleared. */
+function noteOf(n,d,id){let b=null;for(const s of mine())if(s.id!==id&&s.d<=d&&s.log&&s.log.x&&s.log.x[n]&&has(s.log.x[n].n)&&(!b||s.d>b.d))b=s;return b?b.log.x[n].n:''}
 function setTxt(s,f){const r=has(s.r)?(f.includes('s')?s.r+' sec':f.includes('w')?s.r:s.r+(s.r===1?' rep':' reps')):'',w=f.includes('w')&&has(s.w)?s.w+' lb':'';return w&&r?w+' × '+r:w||(r&&f==='wr'?r+' reps':r)||'done'}
 function setsTxt(list,f){const g=[];for(const s of list){const x=setTxt(s,f),l=g[g.length-1];if(l&&l.x===x)l.n++;else g.push({x,n:1})}return g.map(o=>o.n>1?o.n+' sets of '+o.x:o.x).join(', ')}
 const shortD=d=>pd(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const secs=n=>n>=120&&n%60===0?n/60+' min':n+'s';
-function didHtml(s){const l=tracked(s);return l.length?'<section><h2>'+(going(s)?'So far':'What you did')+'</h2><div class="did">'+l.map(e=>{const x=s.log.x[e.n];return '<div><strong>'+esc(e.n)+'</strong><small>'+esc(setsTxt(okSets(x),e.f)+(x.n?'. '+x.n:''))+'</small></div>'}).join('')+'</div></section>':''}
+/* ---------- exercise history ---------- */
+const histBtn=n=>'<button class="hb" data-hist="'+esc(n)+'">'+esc(n)+'</button>';
+function histOf(n){return mine().filter(s=>s.s==='done').flatMap(s=>{const e=tracked(s).find(e=>e.n===n);return e?[{d:s.d,w:s.w,f:e.f,s:okSets(s.log.x[n])}]:[]}).sort((a,b)=>a.d<b.d?1:-1)}
+const oneRep=s=>has(s.w)&&s.r?(s.r===1?s.w:s.w*(1+s.r/30)):0;
+/* The best set by a measure; the earliest one wins a tie. */
+function bestSet(h,m){let b=null;for(const x of h)for(const s of x.s){const v=m(s);if(v>0&&(!b||v>=b.v))b={v,s,d:x.d}}return b}
+/* One line: each session's best (heaviest weight, or most reps or seconds), spaced by date. The list below it has every number. */
+function trend(h,m,unit){
+  const p=h.map(x=>({d:x.d,v:Math.max(0,...x.s.map(m))})).filter(x=>x.v>0).reverse();if(p.length<2)return'';
+  const vs=p.map(x=>x.v),lo=Math.min(...vs),hi=Math.max(...vs),span=diff(p[0].d,p[p.length-1].d)||1,X=x=>24+diff(p[0].d,x.d)/span*287,Y=x=>hi===lo?62:100-(x.v-lo)/(hi-lo)*68;
+  const at=i=>[X(p[i]).toFixed(1),Y(p[i]).toFixed(1)],top=vs.lastIndexOf(hi),lab=[0,p.length-1,top].filter((i,k,a)=>a.indexOf(i)===k&&(i!==top||k<2||(X(p[top])-X(p[0])>34&&X(p[p.length-1])-X(p[top])>34)));
+  return '<svg class="trend" viewBox="0 0 335 134" role="img" aria-label="'+esc(p.map(x=>shortD(x.d)+' '+x.v+' '+unit).join(', '))+'"><polyline points="'+p.map((x,i)=>at(i).join()).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    p.map((x,i)=>'<g><title>'+esc(shortD(x.d)+', '+x.v+' '+unit)+'</title><circle cx="'+at(i)[0]+'" cy="'+at(i)[1]+'" r="14" fill="transparent"/><circle cx="'+at(i)[0]+'" cy="'+at(i)[1]+'" r="4.5" fill="currentColor" stroke="var(--bg)" stroke-width="2"/></g>').join('')+
+    lab.map(i=>'<text class="v" x="'+at(i)[0]+'" y="'+(at(i)[1]-12)+'" text-anchor="middle">'+p[i].v+'</text>').join('')+
+    '<text x="4" y="129">'+esc(shortD(p[0].d))+'</text><text x="331" y="129" text-anchor="end">'+esc(shortD(p[p.length-1].d))+'</text></svg>';
+}
+function openHist(n){
+  const h=histOf(n),note=noteOf(n,TODAY),hv=bestSet(h,s=>s.w||0),f=h.length?h[0].f:'',unit=hv?'lb':f.includes('s')?'sec':'reps',m=hv?s=>s.w||0:s=>s.r||0;
+  const rm=hv&&!f.includes('s')?bestSet(h,oneRep):null,top=hv||bestSet(h,m);
+  const best=(b,v,label)=>'<div><strong>'+esc(v)+'</strong>'+esc(label)+'<br>'+esc(shortD(b.d))+'</div>';
+  openSheet('<h2>'+esc(n)+'</h2>'+(note?'<p>'+esc('Note: '+note)+'</p>':'')+
+    (top?'<div class="best">'+best(top,top.v+' '+unit,hv?'Heaviest'+(has(hv.s.r)&&!f.includes('s')?', for '+hv.s.r+(hv.s.r===1?' rep':' reps'):''):unit==='sec'?'Longest':'Most reps')+(rm?best(rm,Math.round(rm.v)+' lb','Estimated 1 rep max'):'')+'</div>':'')+
+    (h.length>1?trend(h,m,unit)+'<p>'+(hv?'Heaviest set each session, in lb':unit==='sec'?'Longest set each session, in seconds':'Most reps in a set each session')+'</p>':'')+
+    (h.length?h.map(x=>'<div class="hs"><strong>Workout '+x.w+', '+esc(W(x.w))+'<span>'+esc(shortD(x.d))+'</span></strong><small>'+esc(setsTxt(x.s,x.f))+'</small></div>').join(''):'<p>No sets logged yet.</p>')+
+    '<div class="btns stick"><button class="b" data-close="1">Close</button></div>');
+}
+function didHtml(s){const l=tracked(s);return l.length?'<section><h2>'+(going(s)?'So far':'What you did')+'</h2><div class="did">'+l.map(e=>{const x=s.log.x[e.n];return '<div><strong>'+histBtn(e.n)+'</strong><small>'+esc(setsTxt(okSets(x),e.f)+(x.n?'. '+x.n:''))+'</small></div>'}).join('')+'</div></section>':''}
 const blkTitle=b=>(b.kind?b.kind+', ':'')+b.sets+(b.sets===1?(b.kind?' round':' set'):' sets')+(b.rest?', rest '+secs(b.rest)+(b.each?' after each':''):'');
-function exList(w){return '<div class="wkx">'+PROG[w-1].map(b=>'<p>'+esc(blkTitle(b))+'</p>'+b.ex.map(([n,target,f])=>{const l=lastTime(n,TODAY);return '<div>'+esc(n)+'<small>'+esc(goal(target))+(l?'<br>'+esc('Last time, '+shortD(l.d)+': '+setsTxt(l.s,f)):'')+'</small></div>'}).join('')).join('')+'</div>'}
+function exList(w){return '<div class="wkx">'+PROG[w-1].map(b=>'<p>'+esc(blkTitle(b))+'</p>'+b.ex.map(([n,target,f])=>{const l=lastTime(n,TODAY);return '<div>'+histBtn(n)+'<small>'+esc(goal(target))+(l?'<br>'+esc('Last time, '+shortD(l.d)+': '+setsTxt(l.s,f)):'')+'</small></div>'}).join('')).join('')+'</div>'}
 
 const trackW=()=>{const s=ses(day);return s?s.w:dayState(day).w};
 const blocks=()=>{const s=ses(day);return s?blocksOf(s):PROG[trackW()-1]||[]};
@@ -446,9 +476,9 @@ function hint(e,i){
 }
 const TICK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function headHtml(e,first){
-  const c=cur(e.n),l=first?prevOf(e.n):null;
-  return '<div class="exh"><div><h3>'+esc(e.n)+'</h3>'+(e.target?'<p>'+esc(goal(e.target))+'</p>':'')+(l&&l.n?'<p>'+esc('Last note: '+l.n)+'</p>':'')+'</div><button class="dots" data-menu="'+esc(e.n)+'" aria-label="'+esc('Options for '+e.n)+'">\u2026</button></div>'+
-    (first&&(c.n||noteOpen.has(e.n))?'<input type="text" class="nt" maxlength="200" data-note="'+esc(e.n)+'" value="'+esc(c.n)+'" placeholder="Band color, seat height, how it felt" aria-label="'+esc('Note for '+e.n)+'">':'');
+  const c=cur(e.n),s=ses(day),open=noteOpen.has(e.n),old=first&&!has(c.n)?noteOf(e.n,day,s&&s.id):'';
+  return '<div class="exh"><div><h3>'+histBtn(e.n)+'</h3>'+(e.target?'<p>'+esc(goal(e.target))+'</p>':'')+(old&&!open?'<p>'+esc('Note: '+old)+'</p>':'')+'</div><button class="dots" data-menu="'+esc(e.n)+'" aria-label="'+esc('Options for '+e.n)+'">\u2026</button></div>'+
+    (first&&(c.n||open)?'<input type="text" class="nt" maxlength="200" data-note="'+esc(e.n)+'" value="'+esc(has(c.n)?c.n:old)+'" placeholder="Band color, seat height, how it felt" aria-label="'+esc('Note for '+e.n)+'">':'');
 }
 /* One set of one exercise. bi and rd say which block and round it belongs to; i is the exercise's own set number. */
 function setHtml(e,bi,rd,solo){
@@ -567,7 +597,7 @@ function trackClick(t){
   else if(D.addset)editBlocks(b=>{b[+D.addset].sets++},'Added a set');
   else if(D.rmset)editBlocks((bl,x)=>{const b=bl[+D.rmset],r=--b.sets;b.ex=b.ex.filter(e=>{const a=e[4]||0;if(e[5]!=null&&e[5]>r)e[5]=r;if(x[e[0]])x[e[0]].s=x[e[0]].s.slice(0,Math.max(0,r-a));return a<r})},'Removed the last set');
   else if(D.addex)openPicker(null);
-  else if(D.menu)openSheet('<h2>'+esc(D.menu)+'</h2><p>Changes apply to this session only.</p><div class="opts"><button class="opt" data-swapex="'+esc(D.menu)+'"><strong>Swap for another exercise</strong></button><button class="opt" data-addnote="'+esc(D.menu)+'"><strong>'+(cur(D.menu).n?'Edit note':'Add a note')+'</strong></button><button class="opt" data-rmex="'+esc(D.menu)+'"><strong>Remove from this session</strong></button></div>');
+  else if(D.menu)openSheet('<h2>'+esc(D.menu)+'</h2><p>Changes apply to this session only.</p><div class="opts"><button class="opt" data-hist="'+esc(D.menu)+'"><strong>See history</strong></button><button class="opt" data-swapex="'+esc(D.menu)+'"><strong>Swap for another exercise</strong></button><button class="opt" data-addnote="'+esc(D.menu)+'"><strong>'+(cur(D.menu).n||noteOf(D.menu,day)?'Edit note':'Add a note')+'</strong></button><button class="opt" data-rmex="'+esc(D.menu)+'"><strong>Remove from this session</strong></button></div>');
   else if(D.swapex)openPicker(D.swapex);
   else if(D.rmex){sheet.close();editBlocks((bl,x)=>{for(const b of bl)b.ex=b.ex.filter(e=>e[0]!==D.rmex);delete x[D.rmex]},'Removed '+D.rmex)}
   else if(D.addnote){sheet.close();noteOpen.add(D.addnote);redraw();const n=[...document.querySelectorAll('.nt')].find(x=>x.dataset.note===D.addnote);if(n)n.focus()}
@@ -581,28 +611,29 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});w
 
 /* ---------- past workouts from a link: #add=261218w4,x20n3,x60n3,... ----------
    Days are split by /. Each starts with its date (yymmdd) and workout, then lists the sets for each exercise in program.js order, empty if none.
-   A set is weight x reps (or seconds), either may be blank; n3 repeats it three times; - joins different sets.
+   A set is weight x reps (or seconds), either may be blank; n3 repeats it three times; - joins different sets; a ! then adds a note, percent-encoded.
    2e5: before the sets means that exercise was swapped for the 5th exercise of Workout 2.
    The data sits after the #, so it is never sent to the web server. Nothing is added until the person confirms. */
 let incoming=null,asked=false;
 function readImport(text){
-  const m=/^(?:\S*#add=)?(\d{6}w[1-5],[\dwxen:.,\/-]+)$/.exec(String(text).trim());if(!m)return null;
+  const m=/^(?:\S*#add=)?(\d{6}w[1-5],[^\s#]+)$/.exec(String(text).trim());if(!m)return null;
   const out=[];
   for(const day of m[1].split('/')){
     const[head,...l]=day.split(','),h=/^(\d\d)(\d\d)(\d\d)w([1-5])$/.exec(head);if(!h)return null;
     const d='20'+h[1]+'-'+h[2]+'-'+h[3],w=+h[4],plan=flat(PROG[w-1]),x={};let b=null;
     if(ds(pd(d))!==d||d>TODAY||l.length>plan.length)return null;
     for(let i=0;i<l.length;i++){if(!l[i])continue;
-      const q=/^(?:([1-5])e(\d+):)?(.+)$/.exec(l[i]);if(!q)return null;let n=plan[i].n;
+      const q=/^(?:([1-5])e(\d+):)?([^!]+)(?:!(.+))?$/.exec(l[i]);if(!q)return null;let n=plan[i].n;
       if(q[1]){const e=flat(PROG[q[1]-1])[q[2]-1];if(!e)return null;b=b||clone(PROG[w-1]);for(const k of b)k.ex=k.ex.map(y=>y[0]===n?[e.n,y[2]===e.f?y[1]:e.target,e.f,y[2]===e.f?y[3]:e.def]:y);n=e.n}
       const s=[];for(const g of q[3].split('-')){const v=/^(\d+(?:\.\d+)?)?x(\d+)?(?:n(\d))?$/.exec(g);if(!v)return null;
         for(let k=0;k<+(v[3]||1);k++)s.push(Object.assign({ok:true},v[1]?{w:+v[1]}:{},v[2]?{r:+v[2]}:{}))}
-      x[n]={s}}
+      x[n]={s};if(q[4])try{x[n].n=decodeURIComponent(q[4]).slice(0,200)}catch(e){return null}
+      /* More sets than planned: this session gets extra rounds. */const own=(b||PROG[w-1]).find(k=>k.ex.some(y=>y[0]===n));if(s.length>own.sets){b=b||clone(PROG[w-1]);b.find(k=>k.ex.some(y=>y[0]===n)).sets=s.length}}
     out.push({d,w,x,b})}
   return out;
 }
 const impSets=s=>Object.values(s.x).reduce((n,x)=>n+x.s.length,0);
-function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days already in your history get these sets added to them.</p><div class="opts">'+l.map(s=>'<div class="opt'+WC(s.w)+'"><span class="sq">'+s.w+'</span><div><strong>Workout '+s.w+', '+esc(W(s.w))+'</strong><small>'+esc(fmt(s.d)+', '+impSets(s)+' sets')+'</small></div></div>').join('')+'</div><div class="btns"><button class="b p" data-imp="1">Add</button><button class="b" data-imp="0">Not now</button></div>')}
+function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days already in your history get these sets added to them.</p><div class="opts">'+l.map(s=>'<div class="opt'+WC(s.w)+'"><span class="sq">'+s.w+'</span><div><strong>Workout '+s.w+', '+esc(W(s.w))+'</strong><small>'+esc(fmt(s.d)+', '+impSets(s)+' sets')+'</small></div></div>').join('')+'</div><div class="btns stick"><button class="b p" data-imp="1">Add</button><button class="b" data-imp="0">Not now</button></div>')}
 function doImport(l){
   putMany(l.map(i=>{
     const sk=on(me,i.d).find(s=>s.k==='skip');if(sk)delSession(sk.id,true);
@@ -610,7 +641,7 @@ function doImport(l){
     s.w=i.w;s.s='done';s.t=Date.now();s.log=s.log||{v:1,x:{}};s.log.x=s.log.x||{};
     if(i.b&&!(s.log.b&&s.log.bw===i.w)){s.log.b=i.b;s.log.bw=i.w}
     /* Adding the same day again only fills in what's missing. */
-    for(const n in i.x)if(okSets(s.log.x[n]).length<i.x[n].s.length)s.log.x[n]=Object.assign({},s.log.x[n],i.x[n]);
+    for(const n in i.x)if(okSets(s.log.x[n]).length<i.x[n].s.length)s.log.x[n]=Object.assign({},s.log.x[n],i.x[n]);else if(i.x[n].n&&!has(s.log.x[n].n))s.log.x[n].n=i.x[n].n;
     return s}));
   toast('Added '+l.length+' workout'+(l.length>1?'s':''));
 }
@@ -662,6 +693,7 @@ function scrollToDay(){return;const b=document.querySelector('.day[aria-pressed=
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.hist){openHist(D.hist);return}if(D.close){sheet.close();return}
   if(D.imp){sheet.close();ls.set('import',null);const l=incoming;incoming=null;if(D.imp==='1'&&l)doImport(l);return}
   if(D.tadd){setTimer(Object.assign({},timer,{end:timer.end+15000}));return}if(D.tstop){setTimer(null);return}
   if(view==='track'&&trackClick(t))return;
