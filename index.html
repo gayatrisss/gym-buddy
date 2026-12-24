@@ -605,10 +605,51 @@ function trackClick(t){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush);
 
+/* ---------- past workouts from a link: #add=261218w4,x20n3,x60n3,... ----------
+   Days are split by /. Each starts with its date (yymmdd) and workout, then lists the sets for each exercise in program.js order, empty if none.
+   A set is weight x reps (or seconds), either may be blank; n3 repeats it three times; - joins different sets.
+   2e5: before the sets means that exercise was swapped for the 5th exercise of Workout 2.
+   The data sits after the #, so it is never sent to the web server. Nothing is added until the person confirms. */
+let incoming=null,asked=false;
+function readImport(text){
+  const m=/^(?:\S*#add=)?(\d{6}w[1-5],[\dwxen:.,\/-]+)$/.exec(String(text).trim());if(!m)return null;
+  const out=[];
+  for(const day of m[1].split('/')){
+    const[head,...l]=day.split(','),h=/^(\d\d)(\d\d)(\d\d)w([1-5])$/.exec(head);if(!h)return null;
+    const d='20'+h[1]+'-'+h[2]+'-'+h[3],w=+h[4],plan=flat(PROG[w-1]),x={};let b=null;
+    if(ds(pd(d))!==d||d>TODAY||l.length>plan.length)return null;
+    for(let i=0;i<l.length;i++){if(!l[i])continue;
+      const q=/^(?:([1-5])e(\d+):)?(.+)$/.exec(l[i]);if(!q)return null;let n=plan[i].n;
+      if(q[1]){const e=flat(PROG[q[1]-1])[q[2]-1];if(!e)return null;b=b||clone(PROG[w-1]);for(const k of b)k.ex=k.ex.map(y=>y[0]===n?[e.n,y[2]===e.f?y[1]:e.target,e.f,y[2]===e.f?y[3]:e.def]:y);n=e.n}
+      const s=[];for(const g of q[3].split('-')){const v=/^(\d+(?:\.\d+)?)?x(\d+)?(?:n(\d))?$/.exec(g);if(!v)return null;
+        for(let k=0;k<+(v[3]||1);k++)s.push(Object.assign({ok:true},v[1]?{w:+v[1]}:{},v[2]?{r:+v[2]}:{}))}
+      x[n]={s}}
+    out.push({d,w,x,b})}
+  return out;
+}
+const impSets=s=>Object.values(s.x).reduce((n,x)=>n+x.s.length,0);
+function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days already in your history get these sets added to them.</p><div class="opts">'+l.map(s=>'<div class="opt'+WC(s.w)+'"><span class="sq">'+s.w+'</span><div><strong>Workout '+s.w+', '+esc(W(s.w))+'</strong><small>'+esc(fmt(s.d)+', '+impSets(s)+' sets')+'</small></div></div>').join('')+'</div><div class="btns"><button class="b p" data-imp="1">Add</button><button class="b" data-imp="0">Not now</button></div>')}
+function doImport(l){
+  putMany(l.map(i=>{
+    const sk=on(me,i.d).find(s=>s.k==='skip');if(sk)delSession(sk.id,true);
+    const ex=on(me,i.d).find(s=>s.k==='casey'||s.k==='solo'),s=ex?clone(ex):{id:uid(),p:me,d:i.d,k:'solo'};
+    s.w=i.w;s.s='done';s.t=Date.now();s.log=s.log||{v:1,x:{}};s.log.x=s.log.x||{};
+    if(i.b&&!(s.log.b&&s.log.bw===i.w)){s.log.b=i.b;s.log.bw=i.w}
+    /* Adding the same day again only fills in what's missing. */
+    for(const n in i.x)if(okSets(s.log.x[n]).length<i.x[n].s.length)s.log.x[n]=Object.assign({},s.log.x[n],i.x[n]);
+    return s}));
+  toast('Added '+l.length+' workout'+(l.length>1?'s':''));
+}
+/* A link may open before sign-in or setup is finished, so it waits on this device until it can be offered. */
+if(/^#add=/.test(location.hash)){ls.set('import',location.hash);history.replaceState(null,'',location.pathname)}
+function offerImport(){if(asked||sheet.open)return;const h=ls.get('import',null);if(!h)return;asked=true;const l=readImport(h);if(l)askImport(l);else{ls.set('import',null);toast('That link didn\u2019t work')}}
+document.addEventListener('input',e=>{if(e.target.id!=='ptxt')return;const l=readImport(e.target.value);if(l){e.target.value='';e.target.blur();askImport(l)}});
+
 function vSettings(){
   return '<section><h2>Usual gym days</h2><p class="mut">The days you can usually go. You can still log or plan any day.</p>'+dayTog()+'</section>'+
   '<section><h2>Sessions a week</h2><p class="mut">Gym Buddy suggests up to this many, with rest days between them when your gym days allow.</p>'+perTog()+'</section>'+
   '<section><h2>Usual yoga days</h2><p class="mut">A reminder on your plan. Yoga doesn\u2019t change which workouts are suggested.</p>'+dayTog('yd',cfg.yoga)+'</section>'+
+  '<section><h2>Past workouts</h2><p class="mut">Paste a Gym Buddy link here to add earlier workouts and weights.</p><textarea id="ptxt" rows="2" aria-label="Paste a link" placeholder="Paste link"></textarea></section>'+
   (user?'<section><h2>Account</h2><p class="mut">Signed in as '+esc(user.email||'you')+'. Your plan and history sync to any phone where you sign in.</p><div class="btns"><button class="b" data-signout="1">Sign out</button></div></section>':'');
 }
 function renderStrip(dir){
@@ -642,12 +683,13 @@ function render(){
   const T0=$('#ttl');T0.innerHTML=view==='today'||view==='cal'?'<span class="seg" role="group" aria-label="Zoom"><button data-v="today" aria-pressed="'+(view==='today')+'">Day</button><button data-v="cal" aria-pressed="'+(view==='cal')+'">Month</button></span>':view==='track'?'<button class="bk" data-v="today"><span aria-hidden="true">‹</span>'+esc(day===TODAY?'Today':fmt(day))+'</button>':view==='work'?'Workouts':'Settings';
   const tab=['cal','today','track'].includes(view)?'plan':view;$('#nav').hidden=view==='track';drawTimer();keepAwake();for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',(b.dataset.tab||b.dataset.v)===tab?'page':'false');
   const act=document.activeElement;if(['settings','work','track'].includes(view)&&act&&act.matches('#main input[type=text]')){if(view==='track')fab();return}
-  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='track'?vTrack():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();
+  st.hidden=view!=='today'||needSetup();$('#main').innerHTML=view==='cal'?vCal():view==='track'?vTrack():view==='work'?vWorkouts():view==='settings'?vSettings():vToday();fab();offerImport();
 }
 function scrollToDay(){return;const b=document.querySelector('.day[aria-pressed=true]')||document.querySelector('.day[data-day="'+TODAY+'"]');if(b)b.scrollIntoView({inline:'center',block:'nearest'})}
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.imp){sheet.close();ls.set('import',null);const l=incoming;incoming=null;if(D.imp==='1'&&l)doImport(l);return}
   if(D.tadd){setTimer(Object.assign({},timer,{end:timer.end+15000}));return}if(D.tstop){setTimer(null);return}
   if(view==='track'&&trackClick(t))return;
   if(actClick(D))return;

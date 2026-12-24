@@ -71,6 +71,7 @@ const EX = {
 /* Days for half of the fatigue to fade. */
 const HALF = { quads: 1.25, glutes: 1.25, hamstrings: 1.25, 'lower back': 1.25, 'upper back': 1, chest: 1, shoulders: 1, arms: 1, core: .75 };
 const REAL = 3;         // hard sets that count as properly training a muscle
+const SORE = 2;         // hard sets still in a muscle that make it "still recovering" in the explanations
 const CHOICES = 2;      // pick between this many workouts, the longest-waiting ones, so none gets dropped
 const AHEAD = 4;        // sessions to plan together, counting the one being picked
 const WAIT = .3;        // credit per day since the workout was last done
@@ -126,8 +127,8 @@ function rank(occ, d) {
 /* Muscles a workout is mainly for, and the ones it also trains properly. */
 const top = (w, lo, hi) => MUSCLES.filter(m => PLAN[w - 1][m] >= lo && PLAN[w - 1][m] < hi).sort((a, b) => PLAN[w - 1][b] - PLAN[w - 1][a]);
 const mains = w => top(w, 6, 99), also = w => top(w, REAL, 6);
-/* Main muscles of workout w that still have a few hard sets in them on day d. */
-const tired = (occ, d, w) => { const t = dayNo(d), k = occ.filter(o => o.w).map(o => ({ t: dayNo(o.d), w: o.w, load: o.load })); return mains(w).filter(m => left(k, t, m) >= REAL); };
+/* Main muscles of workout w that haven't recovered by day d. */
+const tired = (occ, d, w) => { const t = dayNo(d), k = occ.filter(o => o.w).map(o => ({ t: dayNo(o.d), w: o.w, load: o.load })); return mains(w).filter(m => left(k, t, m) >= SORE); };
 
 window.GB_SUGGEST = { MUSCLES, EX, PLAN, load, rank, mains, also, tired };
 })();
