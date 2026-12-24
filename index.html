@@ -579,20 +579,27 @@ function trackClick(t){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush);
 
-/* ---------- past workouts from a link: #add=<base64url JSON> ----------
-   {s:[{d, w, x:{exercise:[[weight or null, reps or seconds],...]}, b?}]}. b is a block list in the program.js shape, for a session that differed from the plan.
+/* ---------- past workouts from a link: #add=261218w4,x20n3,x60n3,... ----------
+   Days are split by /. Each starts with its date (yymmdd) and workout, then lists the sets for each exercise in program.js order, empty if none.
+   A set is weight x reps (or seconds), either may be blank; n3 repeats it three times; - joins different sets.
+   2e5: before the sets means that exercise was swapped for the 5th exercise of Workout 2.
    The data sits after the #, so it is never sent to the web server. Nothing is added until the person confirms. */
 let incoming=null,asked=false;
 function readImport(text){
-  const m=/(?:#add=|^)([\w-]{20,})\s*$/.exec(String(text).trim());if(!m)return null;
-  try{
-    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-    const name=n=>typeof n==='string'&&n.length>0&&n.length<=60,num=v=>typeof v==='number'&&v>=0&&v<1e5?v:null,int=v=>Number.isInteger(v)&&v>=0&&v<1000;
-    const out=o.s.filter(s=>s&&/^\d{4}-\d\d-\d\d$/.test(s.d)&&s.d<=TODAY&&[1,2,3,4,5].includes(s.w)&&s.x).map(s=>{
-      const x={};for(const[n,l]of Object.entries(s.x))if(name(n)&&Array.isArray(l))x[n]={s:l.slice(0,20).map(([w,r])=>{const v={ok:true};if(has(num(w)))v.w=w;if(has(num(r)))v.r=r;return v})};
-      const b=Array.isArray(s.b)?s.b.filter(b=>int(b.sets)&&int(b.rest)&&Array.isArray(b.ex)).map(b=>({kind:String(b.kind||'').slice(0,30),sets:b.sets,rest:b.rest,ex:b.ex.filter(e=>name(e[0])&&['wr','r','s','ws','w'].includes(e[2])).map(e=>[e[0],String(e[1]).slice(0,80),e[2],int(e[3])?e[3]:0])})):null;
-      return{d:s.d,w:s.w,x,b}});
-    return out.length?out:null}catch(e){return null}
+  const m=/^(?:\S*#add=)?(\d{6}w[1-5],[\dwxen:.,\/-]+)$/.exec(String(text).trim());if(!m)return null;
+  const out=[];
+  for(const day of m[1].split('/')){
+    const[head,...l]=day.split(','),h=/^(\d\d)(\d\d)(\d\d)w([1-5])$/.exec(head);if(!h)return null;
+    const d='20'+h[1]+'-'+h[2]+'-'+h[3],w=+h[4],plan=flat(PROG[w-1]),x={};let b=null;
+    if(ds(pd(d))!==d||d>TODAY||l.length>plan.length)return null;
+    for(let i=0;i<l.length;i++){if(!l[i])continue;
+      const q=/^(?:([1-5])e(\d+):)?(.+)$/.exec(l[i]);if(!q)return null;let n=plan[i].n;
+      if(q[1]){const e=flat(PROG[q[1]-1])[q[2]-1];if(!e)return null;b=b||clone(PROG[w-1]);for(const k of b)k.ex=k.ex.map(y=>y[0]===n?[e.n,y[2]===e.f?y[1]:e.target,e.f,y[2]===e.f?y[3]:e.def]:y);n=e.n}
+      const s=[];for(const g of q[3].split('-')){const v=/^(\d+(?:\.\d+)?)?x(\d+)?(?:n(\d))?$/.exec(g);if(!v)return null;
+        for(let k=0;k<+(v[3]||1);k++)s.push(Object.assign({ok:true},v[1]?{w:+v[1]}:{},v[2]?{r:+v[2]}:{}))}
+      x[n]={s}}
+    out.push({d,w,x,b})}
+  return out;
 }
 const impSets=s=>Object.values(s.x).reduce((n,x)=>n+x.s.length,0);
 function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days already in your history get these sets added to them.</p><div class="opts">'+l.map(s=>'<div class="opt'+WC(s.w)+'"><span class="sq">'+s.w+'</span><div><strong>Workout '+s.w+', '+esc(W(s.w))+'</strong><small>'+esc(fmt(s.d)+', '+impSets(s)+' sets')+'</small></div></div>').join('')+'</div><div class="btns"><button class="b p" data-imp="1">Add</button><button class="b" data-imp="0">Not now</button></div>')}
