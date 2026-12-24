@@ -2,12 +2,13 @@
 
 A small web app that plans which of five trainer workouts to do on each gym day, and logs what you did.
 
-- On your usual gym days it picks between the two workouts you have gone longest without, choosing the one that leaves the least muscle overlap across the next four sessions. Muscle scores per exercise and the picking are in `suggest.js`. Add new exercises there too, or they count for nothing.
+- On your usual gym days it picks between the two workouts you have gone longest without, choosing the one that leaves the least muscle overlap across the next four sessions. Muscle scores per exercise and the picking are in `suggest.js`. Score any exercise you add to `program.js` there too. Swapped-in exercises without a score use the muscle shares in `exercises.js`.
 - Once you log sets, a session counts for the sets you did rather than the whole workout. Unfinished sessions with under half their sets logged still count as the whole workout.
 - Yoga (theme and effort) and Stairmaster (minutes and effort) can be planned and logged. They don't affect suggestions.
 - It suggests up to the number of sessions a week you choose, with rest days between them when your gym days allow.
 - Past sessions with the trainer stay in the history and count toward spacing.
 - Start a workout to log weight, reps or time for each set, next to what you did last time. The exercise lists are in `program.js`; sets are saved in the session's `log`.
+- Tap Swap on an exercise to replace it for that session. The exercises it offers are in `exercises.js`, grouped by movement and equipment.
 - Sign in with Google (through Supabase) to keep your plan and history in your account and sync between phones. Without a Supabase project configured, it runs with data on the device only.
 
 ## Run it

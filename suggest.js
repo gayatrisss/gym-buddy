@@ -5,7 +5,7 @@
 const MUSCLES = ['quads', 'glutes', 'hamstrings', 'lower back', 'upper back', 'chest', 'shoulders', 'arms', 'core'];
 
 /* Per set: [how hard it is from 0 to 1, how much of that each muscle gets (1 = main muscle, .5 = helper, .25 = a little)].
-   Estimates from the exercise lists in program.js, keyed by exercise name. Anything not listed counts for nothing. */
+   Estimates from the exercise lists in program.js, keyed by exercise name. Swapped-in exercises that aren't here use the rougher shares in exercises.js. */
 const EX = {
   'Tibialis raises': [.25, {}],
   'Peterson step-down': [.5, { quads: 1 }],
@@ -79,10 +79,16 @@ const DUE = .3;         // credit for muscles not properly trained for more than
 const NEVER = 30;
 
 const zero = () => Object.fromEntries(MUSCLES.map(m => [m, 0]));
-/* Hard sets per muscle for a list of {n: exercise, o: the exercise it replaced, sets}. */
+/* How hard a set is for swapped-in exercises, which exercises.js only sorts by muscle and equipment. Anything not here is 1. */
+const EFFORT = { body: .75, band: .5, ball: .5, other: .5 };
+/* Hard sets per muscle for a list of {n: exercise, sets, lib: its {q: equipment, g: group} from exercises.js, o: the exercise it replaced}.
+   The scores above come first, then the library's, then those of the exercise it replaced. */
 function load(list) {
   const l = zero();
-  for (const e of list) { const x = EX[e.n] || EX[e.o]; if (x) for (const m in x[1]) l[m] += e.sets * x[0] * x[1][m]; }
+  for (const e of list) {
+    const x = EX[e.n] || (e.lib ? [EFFORT[e.lib.q] || 1, e.lib.g.works] : EX[e.o]);
+    if (x) for (const m in x[1]) if (m in l) l[m] += e.sets * x[0] * x[1][m];
+  }
   return l;
 }
 const PLAN = (window.GB_PROGRAM || []).map(w => load(w.flatMap(b => b.ex.map(e => ({ n: e[0], sets: b.sets })))));
