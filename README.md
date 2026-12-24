@@ -5,6 +5,7 @@ A small web app that plans which of five trainer workouts to do on each gym day,
 - On your usual gym days it suggests the workout you have gone longest without, less a penalty for muscles trained in the three days around it. The muscle map is `MUS` in `index.html`.
 - It suggests up to the number of sessions a week you choose, with rest days between them when your gym days allow.
 - Past sessions with the trainer stay in the history and count toward spacing.
+- Start a workout to log weight, reps or time for each set, next to what you did last time. The exercise lists are in `program.js`; sets are saved in the session's `log`.
 - Sign in with Google (through Supabase) to keep your plan and history in your account and sync between phones. Without a Supabase project configured, it runs with data on the device only.
 
 ## Run it
@@ -18,6 +19,14 @@ npx serve .
 ## Deploy
 
 Import the repo in Vercel as a static project (Framework preset: Other, no build command, output directory `.`).
+
+## Upgrade an existing Supabase project
+
+To sync sets and weights, run this once in the SQL Editor before deploying:
+
+```sql
+alter table public.sessions add column if not exists log jsonb;
+```
 
 ## Add to an iPhone
 
