@@ -6,6 +6,7 @@ A small web app that plans which of five trainer workouts to do on each gym day,
 - It suggests up to the number of sessions a week you choose, with rest days between them when your gym days allow.
 - Past sessions with the trainer stay in the history and count toward spacing.
 - Start a workout to log weight, reps or time for each set, next to what you did last time. The exercise lists are in `program.js`; sets are saved in the session's `log`.
+- Tap Swap on an exercise to replace it for that session. The exercises it offers are in `exercises.js`, grouped by movement and equipment.
 - Sign in with Google (through Supabase) to keep your plan and history in your account and sync between phones. Without a Supabase project configured, it runs with data on the device only.
 
 ## Run it

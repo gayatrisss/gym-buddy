@@ -131,6 +131,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 .rd{margin:0 0 26px}.rd>h4{font-size:15px;font-weight:800;margin:0 0 10px;color:light-dark(var(--i),var(--c))}
 .ex{margin:0 0 18px}.exh{display:flex;gap:8px;align-items:flex-start}.exh div{flex:1}.exh h3{font-size:19px;letter-spacing:-.02em;line-height:1.2;margin:0 0 2px;font-weight:750}.ex p,.exh p{font-size:14px;color:var(--mut);margin:0 0 2px}
 .dots{width:44px;height:44px;margin:-10px -8px 0 0;flex:none;font-size:22px;font-weight:800;letter-spacing:1px;color:var(--mut);display:grid;place-items:center}
+.swp{min-height:44px;margin:-10px 0 0;padding:0 6px;flex:none;font-size:14px;font-weight:700}.swp+.dots{margin-left:-6px}
 .one .ex{margin-bottom:12px}.one .exh{margin-bottom:12px}
 .set{display:flex;align-items:center;gap:8px;margin-top:8px}.lt{display:flex;gap:10px}.lt b{color:var(--ink);font-weight:700}
 .num{flex:1;display:flex;align-items:center;background:var(--sub);border-radius:12px;padding-right:12px;font-size:14px;color:var(--mut)}.num input[type=text]{flex:1;width:100%;min-height:46px;padding:0 4px 0 14px;background:none;font-size:17px;font-weight:700;color:var(--ink)}.num input::placeholder,.nt::placeholder{color:var(--mut);opacity:.75;font-weight:500}.num:focus-within{box-shadow:0 0 0 2px var(--ink)}.num input:focus{outline:none}
@@ -140,6 +141,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 .dock:has(nav[hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}@media(max-width:360px){.fab{gap:6px}.fab .b{padding:0 4px;font-size:14px}}
 .timer{display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 0}.timer[hidden]{display:none}.timer div{flex:1;font-size:14px;font-weight:600;color:var(--mut);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.timer strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}.timer button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--sub);font-weight:700;font-size:15px}
 dialog{border:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:82dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 4px}dialog p{color:var(--mut);font-size:14px}dialog .opt{min-height:52px;padding:8px 0}dialog input[type=text]{width:100%;margin:8px 0 10px}dialog .btns{margin:0 0 12px}dialog .stick{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:12px -20px calc(-20px - env(safe-area-inset-bottom));padding:10px 20px calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
+.pkh{position:sticky;top:-22px;z-index:1;background:var(--bg);margin:0 -20px;padding:10px 20px 4px}#pl{min-height:62dvh}#pl h3{font-size:14px;font-weight:700;color:var(--mut);margin:22px 0 4px}.eq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 6px}.eq::-webkit-scrollbar{display:none}.eq button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--sub);font-size:15px;font-weight:650}.eq button[aria-pressed=true]{background:var(--ink);color:var(--bg)}dialog h2:focus{outline:none}
 .hb{font:inherit;color:inherit;letter-spacing:inherit;text-align:left;min-height:32px;line-height:1.2}.hb::after{content:"\203A";margin-left:7px;opacity:.5}.exh .hb{margin:-5px 0}
 .best{display:flex;gap:28px;margin:18px 0 22px}.best div{font-size:14px;color:var(--mut)}.best strong{display:block;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.03em;color:var(--ink)}.trend{display:block;width:100%;height:auto;margin:0 0 6px}.trend text{font-size:13px;font-weight:600;fill:var(--mut)}.trend .v{font-weight:750;fill:var(--ink)}.hs{margin:22px 0 0}.hs strong{display:flex;justify-content:space-between;gap:12px;font-weight:700}.hs strong span{font-weight:500;color:var(--mut);white-space:nowrap}.hs small{display:block;font-size:15px;color:var(--mut);margin-top:2px}dialog .btns .b{flex:1 1 30%;padding:0 8px;font-size:15px;min-height:46px}
 .did{display:grid;gap:14px}.did strong{display:block;font-weight:700;line-height:1.25}.did small{font-size:14px;color:var(--mut)}
@@ -161,6 +163,7 @@ dialog{border:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));margi
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="program.js"></script>
+<script src="exercises.js"></script>
 <script src="vendor/supabase-2.119.2.js"></script>
 <script>
 {
@@ -477,7 +480,7 @@ function hint(e,i){
 const TICK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function headHtml(e,first){
   const c=cur(e.n),s=ses(day),open=noteOpen.has(e.n),old=first&&!has(c.n)?noteOf(e.n,day,s&&s.id):'';
-  return '<div class="exh"><div><h3>'+histBtn(e.n)+'</h3>'+(e.target?'<p>'+esc(goal(e.target))+'</p>':'')+(old&&!open?'<p>'+esc('Note: '+old)+'</p>':'')+'</div><button class="dots" data-menu="'+esc(e.n)+'" aria-label="'+esc('Options for '+e.n)+'">\u2026</button></div>'+
+  return '<div class="exh"><div><h3>'+histBtn(e.n)+'</h3>'+(e.target?'<p>'+esc(goal(e.target))+'</p>':'')+(old&&!open?'<p>'+esc('Note: '+old)+'</p>':'')+'</div><button class="swp" data-swapex="'+esc(e.n)+'" aria-label="'+esc('Swap '+e.n)+'">Swap</button><button class="dots" data-menu="'+esc(e.n)+'" aria-label="'+esc('Options for '+e.n)+'">\u2026</button></div>'+
     (first&&(c.n||open)?'<input type="text" class="nt" maxlength="200" data-note="'+esc(e.n)+'" value="'+esc(has(c.n)?c.n:old)+'" placeholder="Band color, seat height, how it felt" aria-label="'+esc('Note for '+e.n)+'">':'');
 }
 /* One set of one exercise. bi and rd say which block and round it belongs to; i is the exercise's own set number. */
@@ -561,18 +564,43 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake
 const sheet=$('#sheet');let pick=null;
 const openSheet=h=>{sheet.innerHTML=h;if(!sheet.open)sheet.showModal();sheet.scrollTop=0};
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
-/* Everything Gayatri or Kelsey has in a workout or has added before, minus what's already in this session. */
-function library(){const m=new Map(),inS=new Set(flat(blocks()).map(e=>e.n.toLowerCase()));
-  for(const b of PROG.concat(mine().map(s=>s.log&&s.log.b||[])))for(const e of flat(b)){const k=e.n.toLowerCase();if(!m.has(k)&&!inS.has(k))m.set(k,e)}
-  return[...m.values()].sort((a,b)=>a.n.localeCompare(b.n))}
-function pickerList(q){
-  const s=q.trim().toLowerCase(),l=library().filter(e=>s.split(/\s+/).every(x=>e.n.toLowerCase().includes(x)));
-  const taken=library().concat(flat(blocks())).some(e=>e.n.toLowerCase()===s);
-  return(s&&!taken?'<p>Add \u201c'+esc(q.trim())+'\u201d and track</p><div class="btns"><button class="b" data-new="wr">Weight, reps</button><button class="b" data-new="r">Reps</button><button class="b" data-new="s">Time</button></div>':'')+
-    '<div class="opts">'+l.map(e=>{const p=prevOf(e.n);return '<button class="opt" data-choose="'+esc(e.n)+'"><div><strong>'+esc(e.n)+'</strong>'+(p?'<small>'+esc('Last time '+setsTxt(p.s,e.f))+'</small>':'')+'</div></button>'}).join('')+'</div>';
+const EQ={db:'Dumbbells',kb:'Kettlebell',bar:'Barbell',cable:'Cable',mach:'Machine',band:'Bands',body:'Bodyweight',ball:'Ball',other:'Other'};
+const EQW={db:/dumbbell/i,kb:/kettlebell/i,bar:/barbell|landmine|trap bar|ez bar/i,cable:/cable/i,mach:/machine/i,band:/band/i,body:/bodyweight/i,ball:/\bball/i};
+/* The exercise list, by lowercase name: {n, f, q (equipment), g (movement group)}. */
+const GROUPS=window.GB_EXERCISES,LIB=new Map(GROUPS.flatMap(g=>Object.entries(g.ex).flatMap(([q,l])=>l.split('; ').map(x=>{const[n,f]=x.split(':');return[n.toLowerCase(),{n,target:'',f:f||(q==='body'||q==='band'?'r':'wr'),def:0,q,g}]}))));
+const eqOf=n=>{const l=LIB.get(n.toLowerCase());return l?l.q:Object.keys(EQW).find(q=>EQW[q].test(n))||'other'};
+/* Everything that can be added: the five workouts and anything typed in before (mine), then the exercise list, minus what's already in this session. */
+function library(){const m=new Map(),inS=new Set(flat(blocks()).map(e=>e.n.toLowerCase())),add=(e,own)=>{const k=e.n.toLowerCase();if(!m.has(k)&&!inS.has(k)){const l=LIB.get(k);m.set(k,{...e,own,q:eqOf(e.n),g:l&&l.g})}};
+  for(const b of PROG.concat(mine().map(s=>s.log&&s.log.b||[])))for(const e of flat(b))add(e,true);
+  for(const e of LIB.values())add(e,false);
+  return[...m.values()].map(e=>({...e,last:prevOf(e.n)}))}
+/* Done before first, then one from each kind of equipment in turn. The equipment being swapped away from goes last, since that's often what's taken. */
+function mix(l,from){const seen={};return l.map((e,i)=>{const k=e.q;seen[k]=(seen[k]||0)+1;return{e,i,r:(e.last?0:100)+(k===from?50:0)+seen[k]}}).sort((a,b)=>a.r-b.r||a.i-b.i).map(o=>o.e)}
+const ALIAS={rdl:'romanian deadlift',ohp:'overhead press',db:'dumbbell',kb:'kettlebell',bb:'barbell',flies:'fly',flyes:'fly',abs:'core'};
+/* Search words may match the name or its equipment, movement or muscles; matches on the name come first. "pull ups", "pull-up" and "pullups" all work. */
+function find(l,q){
+  const ws=q.toLowerCase().split(/[\s-]+/).filter(Boolean).flatMap(w=>(ALIAS[w]||w).split(' ')).map(w=>w.length>3?w.replace(/s$/,''):w);
+  const hit=(t,w)=>t.includes(w),forms=n=>{const t=n.toLowerCase();return t.replace(/-/g,' ')+' '+t.replace(/-/g,'')};
+  const name=[],rest=[];for(const e of l){const n=forms(e.n);if(ws.every(w=>hit(n,w)))name.push(e);else{const t=n+' '+(EQ[e.q]+(e.g?' '+e.g.name+' '+Object.keys(e.g.works).join(' '):'')).toLowerCase();if(ws.every(w=>hit(t,w)))rest.push(e)}}
+  const by=(a,b)=>!!b.last-!!a.last||b.own-a.own;return name.sort(by).concat(rest.sort(by));
 }
-function openPicker(swap){pick={swap};openSheet('<h2>'+(swap?'Swap exercise':'Add exercise')+'</h2><p>'+(swap?'Replaces '+esc(swap)+' in today\u2019s session only.':'Added to this session only.')+'</p><input type="text" id="pq" autocomplete="off" maxlength="60" placeholder="Search or type a new one" aria-label="Search exercises"><div id="pl">'+pickerList('')+'</div>')}
-sheet.addEventListener('input',e=>{if(e.target.id==='pq')$('#pl').innerHTML=pickerList(e.target.value)});
+function optHtml(e){const t=[EQW[e.q]&&EQW[e.q].test(e.n)||e.q==='other'?'':EQ[e.q],e.last?'Last time '+setsTxt(e.last.s,e.f):''].filter(Boolean).join('. ');
+  return '<button class="opt" data-choose="'+esc(e.n)+'"><div><strong>'+esc(e.n)+'</strong>'+(t?'<small>'+esc(t)+'</small>':'')+'</div></button>'}
+function pickerList(){
+  const{swap,q:eq,all}=pick,q=pick.text.trim(),l=all.filter(e=>!eq.size||eq.has(e.q)),sec=(h,x)=>x.length?(h?'<h3>'+esc(h)+'</h3>':'')+'<div class="opts">'+x.map(optHtml).join('')+'</div>':'';
+  if(q){const r=find(l,q),taken=all.concat(flat(blocks())).some(e=>e.n.toLowerCase()===q.toLowerCase());
+    return sec('',r)+(r.length?'':'<p>No matches'+(eq.size?' with that equipment':'')+'.</p>')+(taken?'':'<h3>'+esc('Add \u201c'+q+'\u201d and track')+'</h3><div class="btns"><button class="b" data-new="wr">Weight, reps</button><button class="b" data-new="r">Reps</button><button class="b" data-new="s">Time</button></div>')}
+  const from=swap&&LIB.get(swap.toLowerCase());
+  if(from){const near=from.g.near.map(id=>GROUPS.find(g=>g.id===id));
+    const a=sec(from.g.name,mix(l.filter(e=>e.g===from.g),from.q)),b=near.map(g=>sec(g.name,mix(l.filter(e=>e.g===g),from.q))).join('');
+    return(a+b||'<p>Nothing similar with that equipment.</p>')+'<p class="note">Search to see every exercise.</p>'}
+  return sec('Your exercises',l.filter(e=>e.own).sort((a,b)=>a.n.localeCompare(b.n)))+GROUPS.map(g=>sec(g.name,l.filter(e=>e.g===g&&!e.own))).join('');
+}
+const drawPicker=()=>{$('#pl').innerHTML=pickerList();sheet.scrollTop=0};
+/* The heading takes focus, so the keyboard stays down until the search box is tapped. */
+function openPicker(swap){pick={swap,q:new Set(),text:'',all:library()};
+  openSheet('<h2 tabindex="-1" autofocus>'+(swap?'Swap '+esc(swap):'Add exercise')+'</h2><p>'+(swap?'For this session only. Sets you\u2019ve done are kept.':'Added to this session only.')+'</p><div class="pkh"><input type="text" id="pq" autocomplete="off" maxlength="60" placeholder="Search or type a new one" aria-label="Search exercises"><div class="eq" role="group" aria-label="Equipment">'+Object.keys(EQ).map(q=>'<button data-eq="'+q+'" aria-pressed="false">'+EQ[q]+'</button>').join('')+'</div></div><div id="pl">'+pickerList()+'</div>')}
+sheet.addEventListener('input',e=>{if(e.target.id==='pq'){pick.text=e.target.value;drawPicker()}});
 function choose(e){
   sheet.close();const sw=pick&&pick.swap;pick=null;
   if(!sw){editBlocks(b=>b.push({kind:'',sets:3,rest:90,ex:[[e.n,e.target,e.f,e.def]]}),'Added '+e.n);return}
@@ -601,7 +629,8 @@ function trackClick(t){
   else if(D.swapex)openPicker(D.swapex);
   else if(D.rmex){sheet.close();editBlocks((bl,x)=>{for(const b of bl)b.ex=b.ex.filter(e=>e[0]!==D.rmex);delete x[D.rmex]},'Removed '+D.rmex)}
   else if(D.addnote){sheet.close();noteOpen.add(D.addnote);redraw();const n=[...document.querySelectorAll('.nt')].find(x=>x.dataset.note===D.addnote);if(n)n.focus()}
-  else if(D.choose){const e=library().find(x=>x.n===D.choose);if(e)choose(e)}
+  else if(D.choose){const e=pick&&pick.all.find(x=>x.n===D.choose);if(e)choose(e)}
+  else if(D.eq){const on=!pick.q.has(D.eq);pick.q[on?'add':'delete'](D.eq);t.setAttribute('aria-pressed',on);drawPicker()}
   else if(D.new)choose({n:cap($('#pq').value.trim()),target:'',f:D.new,def:0});
   else if(D.finish){const s=clone(ses(day)||mk(me,day,trackW(),'solo','plan'));s.s='done';s.log=s.log||{v:1,x:{}};s.log.f=true;s.t=Date.now();clearTimeout(pushTimer);pushId=null;setTimer(null);view='today';putSession(s);toTop();toast('Saved Workout '+s.w)}
   else return false;
