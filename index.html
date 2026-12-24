@@ -606,7 +606,7 @@ function askImport(l){incoming=l;openSheet('<h2>Add past workouts?</h2><p>Days a
 function doImport(l){
   putMany(l.map(i=>{
     const sk=on(me,i.d).find(s=>s.k==='skip');if(sk)delSession(sk.id,true);
-    const ex=on(me,i.d).find(s=>s.k!=='skip'),s=ex?clone(ex):{id:uid(),p:me,d:i.d,k:'solo'};
+    const ex=on(me,i.d).find(s=>s.k==='casey'||s.k==='solo'),s=ex?clone(ex):{id:uid(),p:me,d:i.d,k:'solo'};
     s.w=i.w;s.s='done';s.t=Date.now();s.log=s.log||{v:1,x:{}};s.log.x=s.log.x||{};
     if(i.b&&!(s.log.b&&s.log.bw===i.w)){s.log.b=i.b;s.log.bw=i.w}
     /* Adding the same day again only fills in what's missing. */
