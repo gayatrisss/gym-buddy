@@ -36,7 +36,7 @@ h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}.mbtn{fo
 .day[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink)}.day{border-radius:14px}.day[aria-pressed=true] small{color:inherit;opacity:.7}
 .day i{width:14px;height:4px;border-radius:3px;background:var(--c)}.day i.pl{background:color-mix(in srgb,var(--c) 35%,transparent)}.day i.none{background:none}.day{position:relative;padding-bottom:12px}.day.now::before{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ink)}.day.now small{color:var(--ink)}
 main{max-width:560px;margin:0 auto;padding:12px 20px 40px}
-/* One bottom dock: the day's actions sit right above quiet text tabs, on a single surface. */.dock{position:relative;flex:none;z-index:6;background:var(--bg)}.fab{display:flex;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 2px}.fab .b{flex:1 1 0;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}.fab .b.p{flex:2 1 0}
+/* One bottom dock: the day's actions sit right above quiet text tabs, on a single surface. */.dock{position:relative;flex:none;z-index:6;background:var(--bg)}.fab{display:flex;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 2px}.fab .b{flex:1 1 auto;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}.fab .b.p{flex:2 1 auto}
 .gap{text-align:right;flex:none;font-size:13px;color:var(--mut);line-height:1.1}.gap b{display:block;font-size:22px;color:var(--ink);font-weight:800;letter-spacing:-.02em}
 main{touch-action:pan-y}
 section{margin:0 0 40px}
@@ -137,7 +137,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 .tick{width:52px;height:46px;border-radius:12px;background:var(--sub);display:grid;place-items:center;flex:none;color:var(--mut)}.tick[aria-pressed=true]{background:var(--c);color:var(--i)}
 .go{min-height:46px;padding:0 14px;border-radius:12px;background:var(--sub);font-size:15px;font-weight:700;white-space:nowrap;flex:none}.rest{width:100%;min-height:44px;border-radius:12px;background:var(--sub);font-size:15px;font-weight:650;color:var(--mut);display:flex;justify-content:space-between;align-items:center;padding:0 16px}.rest b{color:var(--ink)}
 .exb{display:flex;gap:22px;margin:6px 0 0}.exb button{min-height:44px;font-size:14px;font-weight:650;color:var(--mut)}.ex .nt,.exh+.nt{width:100%;margin:8px 0 0}
-.dock:has(nav[hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}@media(max-width:360px){.fab .b{padding:0 6px;font-size:15px}}
+.dock:has(nav[hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}@media(max-width:360px){.fab{gap:6px}.fab .b{padding:0 4px;font-size:14px}}
 .timer{display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 32px));margin:0 auto;padding:10px 0 0}.timer[hidden]{display:none}.timer div{flex:1;font-size:14px;font-weight:600;color:var(--mut);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.timer strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}.timer button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--sub);font-weight:700;font-size:15px}
 dialog{border:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:82dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 4px}dialog p{color:var(--mut);font-size:14px}dialog .opt{min-height:52px;padding:8px 0}dialog input[type=text]{width:100%;margin:8px 0 10px}dialog .btns{margin:0 0 12px}dialog .btns .b{flex:1 1 30%;padding:0 8px;font-size:15px;min-height:46px}
 .did{display:grid;gap:14px}.did strong{display:block;font-weight:700;line-height:1.25}.did small{font-size:14px;color:var(--mut)}
@@ -333,7 +333,7 @@ function dayState(d){
   const o={w:pick,why:pick===rec?why(r,d):'You picked this over Workout '+rec+' ('+W(rec)+'). '+why(r,d),rk,rec};
   if(e.t==='done')return Object.assign(o,{status:going(sessions[e.id])?'In progress':'Done',why:'Logged.',acts:[setsAct(sessions[e.id]),['Delete',' data-del="'+e.id+'"']]});
   if(e.t==='plan')return Object.assign(o,{status:'Planned',acts:d>TODAY?[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Skip',' data-skipid="'+e.id+'"']]:[['Start Workout '+pick,' data-track="1"','p'],['Done',' data-done="'+e.id+'"'],['Skip',' data-skipid="'+e.id+'"']]});
-  if(e.t==='missed')return Object.assign(o,{status:'Not logged',acts:[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Add sets',' data-track="1"'],['Didn’t go',' data-del="'+e.id+'"']]});
+  if(e.t==='missed')return Object.assign(o,{status:'Not logged',acts:[['Log Workout '+pick,' data-done="'+e.id+'"','p'],['Continue',' data-track="1"'],['Didn’t go',' data-del="'+e.id+'"']]});
   if(e.t==='auto')return Object.assign(o,{status:'Suggested',acts:d===TODAY?[['Start Workout '+pick,' data-track="1"','p'],['Done',' data-log="'+pick+'" data-st="done"'],['Skip',' data-skip="1"']]:[['Log Workout '+pick,' data-log="'+pick+'" data-st="done"','p'],['Skip',' data-skip="1"']]});
   if(e.skip)return{w:0,status:'Rest day',acts:[['Make it a gym day',' data-del="'+e.skip+'"']],rk};
   if(past)return{w:0,status:'No session',rk,acts:pickFor===d?[]:[['Log a workout',' data-pickopen="1"','p']],alt:pick};
@@ -421,7 +421,7 @@ const okSets=x=>x&&Array.isArray(x.s)?x.s.filter(s=>s&&s.ok):[];
 const tracked=s=>s&&s.w&&s.log&&s.log.x?flat(blocksOf(s)).filter(e=>okSets(s.log.x[e.n]).length):[];
 const going=s=>!!s&&s.d===TODAY&&tracked(s).length>0&&!s.log.f;
 const goal=t=>cap(String(t).replace(/^[\d-]+(?=,|$)/,'$& reps'));
-const setsAct=s=>going(s)?['Continue workout',' data-track="1"','p']:[tracked(s).length?'Edit sets':'Add sets',' data-track="1"','p'];
+const setsAct=s=>going(s)?['Continue workout',' data-track="1"','p']:[tracked(s).length?'Edit sets':'Continue workout',' data-track="1"','p'];
 /* Most recent earlier session where this exercise was logged, in any workout that had it. */
 function lastTime(n,d,id){let b=null;for(const s of mine())if(s.id!==id&&s.s==='done'&&s.d<=d&&(!b||s.d>b.d)&&tracked(s).some(e=>e.n===n))b=s;return b?{d:b.d,s:okSets(b.log.x[n]),n:b.log.x[n].n}:null}
 const has=v=>v!=null;
