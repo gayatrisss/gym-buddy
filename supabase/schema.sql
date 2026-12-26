@@ -5,7 +5,7 @@ create table if not exists public.sessions (
   id text not null,
   d date not null,
   w smallint not null check (w between 0 and 5),
-  k text not null check (k in ('casey', 'solo', 'skip')),
+  k text not null check (k in ('casey', 'solo', 'skip', 'yoga', 'stair')),
   s text not null check (s in ('done', 'plan')),
   t bigint not null default 0,
   primary key (user_id, id)
@@ -13,6 +13,10 @@ create table if not exists public.sessions (
 
 -- Sets, reps and weights for a session (added Dec 2026). Safe to run on an existing project.
 alter table public.sessions add column if not exists log jsonb;
+
+-- Yoga and Stairmaster (added Dec 2026). Safe to run on an existing project.
+alter table public.sessions drop constraint if exists sessions_k_check;
+alter table public.sessions add constraint sessions_k_check check (k in ('casey', 'solo', 'skip', 'yoga', 'stair'));
 
 create table if not exists public.settings (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
